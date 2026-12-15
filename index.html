@@ -117,7 +117,7 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
       <input id="name" maxlength="12" placeholder="Oyuncu adın" aria-label="Oyuncu adı" autocomplete="off">
       <div id="acct" class="acct"></div>
       <p>Rekor: <b id="menuBest">0</b></p>
-      <p class="hint">Ok tuşları / WASD · Mobilde ekranı kaydır · <a href="../gizlilik.html" target="_blank" rel="noopener" style="color:inherit">Gizlilik</a></p>
+      <p class="hint">Ok tuşları / WASD · Mobilde ekranı kaydır · <a href="https://veysiabay.github.io/gizlilik.html" target="_blank" rel="noopener" style="color:inherit">Gizlilik</a></p>
     </div>
     <div id="offer" class="ov hide">
       <h2>Canın bitti!</h2>
@@ -691,7 +691,9 @@ class Zombie extends Mover {
 
 // Ödüllü reklam: oyun kendi sitesinde Google H5 Games Ads (adBreak) ile yayınlanırsa onu kullanır,
 // yoksa (ör. claude.ai önizlemesi) akışı denemek için test reklamı gösterir. Sonuç: izlendi mi (true/false)
-const ADS_CLIENT = 'ca-pub-8397537204121017'; // AdSense yayıncı kimliği, ör. 'ca-pub-1234567890123456'
+// Android uygulamasında (Capacitor) AdSense kullanılmaz; uygulama reklamı AdMob ile gelir
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const ADS_CLIENT = NATIVE ? '' : 'ca-pub-8397537204121017'; // AdSense yayıncı kimliği, ör. 'ca-pub-1234567890123456'
 const ADS_TEST = true; // onay gelene kadar Google test reklamları
 class Ads {
   constructor() { // ADS_CLIENT doldurulunca Google H5 Games Ads (AdSense) yüklenir; boşken test reklamı gösterilir
@@ -852,6 +854,7 @@ class Game {
     $('#menu').classList.add('hide'); $('#over').classList.add('hide');
   }
   landscape() { // dokunmatikte tam ekran + yatay kilit (Android Chrome); desteklenmezse döndürme uyarısı yeter
+    if (NATIVE) return; // uygulama zaten yatay ve tam ekran
     if (!matchMedia('(pointer:coarse)').matches) return;
     const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
     const lock = () => { try { const q = screen.orientation && screen.orientation.lock('landscape'); if (q && q.catch) q.catch(() => {}); } catch (e) {} };
@@ -995,7 +998,9 @@ class Game {
     const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
     const btn = (txt, cls, fn) => { const b = el('button', 'sm ' + cls, txt); b.addEventListener('click', fn); return b; };
     const row = el('div', 'row'), err = el('div', 'err'), fail = e => { err.textContent = e && e.code === 'permission-denied' ? 'Bu ad alınmış, başka bir ad dene.' : 'İşlem yapılamadı, tekrar dene.'; };
-    if (!c.user) {
+    if (!c.user && NATIVE) { // uygulamada tarayıcı giriş penceresi çalışmaz; Android girişi sonraki sürümde
+      box.append(el('small', '', 'Ortak sıralamayı görebilirsin. Uygulamada Google ile giriş yakında geliyor; şimdilik misafir olarak oynuyorsun.'));
+    } else if (!c.user) {
       row.append(btn('Google ile giriş', 'g', () => c.signIn().catch(e => { if (!e || e.code !== 'auth/popup-closed-by-user') fail(e); })));
       box.append(row, el('small', '', 'Giriş yapmadan da oynayabilirsin; ortak sıralamaya girmek için giriş yap. Adın Google hesabından otomatik alınır (ör. Ayşe K.), istersen değiştirebilirsin. E-postan sıralamada gösterilmez.'));
     } else {
