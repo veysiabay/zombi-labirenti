@@ -154,15 +154,22 @@ if (CFG.apiKey) {
         U.onAuthStateChanged(auth, u => {
           this.user = u;
           (u ? F.getDoc(F.doc(db, 'players', u.uid)).then(d => d.exists() ? d.data() : null) : Promise.resolve(null))
-            .then(p => { this.profile = p; this.emit(); }, () => { this.profile = null; this.emit(); });
+            .then(p => { this.profile = p; this.emit(); if (u && !p) this.autoClaim(u, 1); }, () => { this.profile = null; this.emit(); });
         });
       }
       on(f) { this.subs.push(f); }
       emit() { this.subs.forEach(f => f()); }
       signIn() { return U.signInWithPopup(auth, new U.GoogleAuthProvider()); }
       signOut() { return U.signOut(auth); }
+      autoClaim(u, n) { // ilk girişte Google adından "Ad S." üretilir; alınmışsa sonuna sayı eklenir
+        const w = (u.displayName || '').trim().split(/\s+/).filter(Boolean);
+        const tail = (w.length > 1 ? ' ' + w[w.length - 1][0].toLocaleUpperCase('tr') + '.' : '') + (n > 1 ? n : '');
+        const first = w[0] ? w[0][0].toLocaleUpperCase('tr') + w[0].slice(1) : 'Oyuncu';
+        const name = (first.slice(0, 12 - tail.length) + tail).trim();
+        return this.claim(name).catch(e => { if (e && e.code === 'permission-denied' && n < 9) return this.autoClaim(u, n + 1); });
+      }
       claim(name) { // ad benzersiz olsun diye names/{küçük harf} belgesi bu oyuncuya ayrılır
-        const uid = this.user.uid, key = name.toLowerCase(), old = this.profile, b = F.writeBatch(db);
+        const uid = this.user.uid, key = name.toLocaleLowerCase('tr'), old = this.profile, b = F.writeBatch(db);
         if (!old || old.key !== key) b.set(F.doc(db, 'names', key), { uid });
         if (old && old.key !== key) b.delete(F.doc(db, 'names', old.key));
         const p = { name, key, best: old ? old.best : 0, level: old ? old.level : 0 };
@@ -683,17 +690,37 @@ class Zombie extends Mover {
 
 // Ödüllü reklam: oyun kendi sitesinde Google H5 Games Ads (adBreak) ile yayınlanırsa onu kullanır,
 // yoksa (ör. claude.ai önizlemesi) akışı denemek için test reklamı gösterir. Sonuç: izlendi mi (true/false)
+const ADS_CLIENT = ''; // AdSense yayıncı kimliği, ör. 'ca-pub-1234567890123456'
+const ADS_TEST = true; // onay gelene kadar Google test reklamları
 class Ads {
+  constructor() { // ADS_CLIENT doldurulunca Google H5 Games Ads (AdSense) yüklenir; boşken test reklamı gösterilir
+    window.adsbygoogle = window.adsbygoogle || [];
+    window.adBreak = window.adConfig = function (o) { window.adsbygoogle.push(o); };
+    this.live = !!ADS_CLIENT;
+    if (!this.live) return;
+    const sc = document.createElement('script');
+    sc.async = true; sc.crossOrigin = 'anonymous';
+    sc.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + ADS_CLIENT;
+    if (ADS_TEST) sc.setAttribute('data-adbreak-test', 'on');
+    document.head.appendChild(sc);
+    window.adConfig({ preloadAdBreaks: 'on', sound: 'on' });
+  }
+  interstitial() { // bölüm geçişinde; sıklığı Google kendisi sınırlar
+    return new Promise(done => {
+      if (!this.live) return done();
+      window.adBreak({ type: 'next', name: 'level-done', adBreakDone: () => done() });
+    });
+  }
   showRewarded() {
     return new Promise(done => {
-      if (typeof window.adBreak !== 'function') return this.demo(done);
-      let viewed = false;
+      if (!this.live) return this.demo(done);
+      let viewed = false, offered = false;
       window.adBreak({
         type: 'reward', name: 'extra-life',
-        beforeReward: showAd => showAd(),
+        beforeReward: showAd => { offered = true; showAd(); },
         adViewed: () => { viewed = true; },
         adDismissed: () => {},
-        adBreakDone: () => done(viewed),
+        adBreakDone: () => done(viewed || !offered), // o an reklam yoksa oyuncu cezalandırılmaz
       });
     });
   }
@@ -867,7 +894,7 @@ class Game {
     if (this.state === 'play') return this.tick(dt);
     if (!['ready', 'dying', 'clear'].includes(this.state) || (this.timer -= dt) > 0) return;
     if (this.state === 'ready') this.state = 'play';
-    else if (this.state === 'clear') { this.level++; this.loadLevel(); this.ready(); }
+    else if (this.state === 'clear') { this.state = 'ad'; this.ads.interstitial().then(() => { this.level++; this.loadLevel(); this.ready(); }); } // bölüm arası reklam (sağlayıcı yoksa beklemeden geçer)
     else if (this.lives > 0) this.respawn();
     else this.offer(); // 3 can da bitince reklam teklifi
   }
@@ -964,11 +991,11 @@ class Game {
     const row = el('div', 'row'), err = el('div', 'err'), fail = e => { err.textContent = e && e.code === 'permission-denied' ? 'Bu ad alınmış, başka bir ad dene.' : 'İşlem yapılamadı, tekrar dene.'; };
     if (!c.user) {
       row.append(btn('Google ile giriş', 'g', () => c.signIn().catch(e => { if (!e || e.code !== 'auth/popup-closed-by-user') fail(e); })));
-      box.append(row, el('small', '', 'Giriş yapmadan da oynayabilirsin; ortak sıralamaya girmek için giriş yap. E-postan kaydedilmez, sıralamada sadece oyuncu adın ve skorun görünür.'));
+      box.append(row, el('small', '', 'Giriş yapmadan da oynayabilirsin; ortak sıralamaya girmek için giriş yap. Adın Google hesabından otomatik alınır (ör. Ayşe K.), istersen değiştirebilirsin. E-postan kaydedilmez.'));
     } else {
       const save = () => { const n = $('#name').value.trim(); if (n.length < 2 || n.length > 12) { err.textContent = 'Ad 2-12 karakter olmalı.'; return; } c.claim(n).catch(fail); };
       if (c.profile) { $('#name').value = c.profile.name; row.append(el('span', '', 'Giriş: ' + c.profile.name + ' · En iyi ' + c.profile.best)); }
-      else row.append(el('span', '', 'Oyuncu adını yaz ve kaydet'));
+      else row.append(el('span', '', 'Hesabın hazırlanıyor…'));
       row.append(btn(c.profile ? 'Adı değiştir' : 'Adı kaydet', '', save), btn('Çıkış', '', () => c.signOut()));
       box.append(row);
     }

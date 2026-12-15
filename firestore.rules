@@ -11,7 +11,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['name', 'key', 'best', 'level', 'updated'])
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 12
-        && request.resource.data.key == request.resource.data.name.lower()
+        && request.resource.data.key is string && request.resource.data.key.size() <= 24
         && getAfter(/databases/$(db)/documents/names/$(request.resource.data.key)).data.uid == uid
         && request.resource.data.best is int && request.resource.data.best >= 0
         && request.resource.data.level is int && request.resource.data.level >= 0 && request.resource.data.level <= 1000
@@ -27,7 +27,7 @@ service cloud.firestore {
       allow create: if request.auth != null
         && request.resource.data.keys().hasOnly(['uid'])
         && request.resource.data.uid == request.auth.uid
-        && key.size() >= 2 && key.size() <= 12;
+        && key.size() >= 2 && key.size() <= 24;
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
       allow update: if false;
     }
