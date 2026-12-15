@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#06100c">
 <title>Zombi Labirenti</title>
 <meta name="claude:search" content="Zombi Labirenti, labirentte beyin toplayan bir insanı yönettiğin, peşine düşen zombilerden kaçtığın arcade tarzı bir labirent-kovalamaca oyunu. Tabancayı alınca zombiler kaçar ve vurulabilir. Neon yeşil gece labirenti, efektler, sesler, dokunmatik yön tuşları ve klavye desteği.">
@@ -67,6 +67,33 @@ h2{font-size:36px;line-height:1.05}
 .u{grid-column:2}.l{grid-column:1;grid-row:2}.dn{grid-column:2;grid-row:2}.r{grid-column:3;grid-row:2}
 .dn svg{transform:rotate(180deg)}.l svg{transform:rotate(-90deg)}.r svg{transform:rotate(90deg)}
 button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
+#rotate{display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:50;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:#050c09;font-size:20px}
+#rotate svg{width:84px;height:84px;fill:none;stroke:#ffcf3f;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;animation:tilt 2s ease-in-out infinite}
+@keyframes tilt{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (pointer:coarse) and (orientation:portrait){#rotate{display:flex}}
+/* Telefon/tablet yatay: solda yön tuşları, ortada oyun, sağda skor paneli */
+@media (pointer:coarse) and (orientation:landscape){
+  #app{max-width:none;display:grid;grid-template-columns:auto minmax(0,1fr) minmax(140px,22vw);grid-template-rows:auto auto 1fr;column-gap:10px;padding:6px 10px;padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+  #pad{grid-column:1;grid-row:1/4;align-self:center;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);gap:5px}
+  .u{grid-column:2;grid-row:1}.l{grid-column:1;grid-row:2}.r{grid-column:3;grid-row:2}.dn{grid-column:2;grid-row:3}
+  #stage{grid-column:2;grid-row:1/4;margin:0}
+  #top{grid-column:3;grid-row:1;display:grid;grid-template-columns:1fr auto auto;gap:6px;padding:6px 8px}
+  #mid{grid-column:1/4;grid-row:2}
+  .ib{width:36px;height:36px}
+  #top .chip{font-size:12px;padding:2px 6px;text-align:center}
+  .stat b{font-size:20px}
+  #podium{grid-column:3;grid-row:2;flex-direction:column;align-items:stretch;gap:4px;margin-top:6px}
+  .rank{max-width:none}
+  #effects{grid-column:3;grid-row:3;flex-direction:column;align-items:stretch;justify-content:flex-start;align-content:flex-start}
+  .ov{padding:10px;gap:8px;overflow:auto}
+  h1{font-size:28px}h2{font-size:24px}.big{font-size:36px!important}
+  .ov p{font-size:14px}
+  .pick img{height:52px}.pick button{width:76px;padding:4px}
+  .btn{font-size:17px;padding:9px 32px}.ghost{font-size:15px;padding:7px 24px}
+  #name{padding:6px 10px;width:180px}
+  #menu h1+p,#menu .hint{display:none}
+  .adbox{height:110px}
+}
 </style>
 </head>
 <body>
@@ -118,6 +145,7 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
     <button class="r" data-d="1,0" aria-label="Sağ"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
   </div>
 </div>
+<div id="rotate"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><p>Oynamak için telefonunu yan çevir</p></div>
 <script>
 {
 const MAPS = [ // her bölüm sıradaki harita; bitince başa döner
@@ -747,9 +775,16 @@ class Game {
     this.snd.unlock();
     this.player = ($('#name').value.trim() || 'Oyuncu').slice(0, 12); Store.set('zombiName', this.player);
     this.score = 0; this.lives = 3; this.level = 1;
-    this.loadLevel(); this.ready();
+    this.loadLevel(); this.ready(); this.landscape();
     $('#menu').classList.add('hide'); $('#over').classList.add('hide');
   }
+  landscape() { // dokunmatikte tam ekran + yatay kilit (Android Chrome); desteklenmezse döndürme uyarısı yeter
+    if (!matchMedia('(pointer:coarse)').matches) return;
+    const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+    const lock = () => { try { const q = screen.orientation && screen.orientation.lock('landscape'); if (q && q.catch) q.catch(() => {}); } catch (e) {} };
+    try { const p = req && !(document.fullscreenElement || document.webkitFullscreenElement) ? req.call(el) : null; if (p && p.then) p.then(lock, lock); else lock(); } catch (e) {}
+  }
+  portrait() { return matchMedia('(pointer:coarse) and (orientation:portrait)').matches; }
   ready() { this.state = 'ready'; this.timer = 1.6; }
   addScore(n, x, y) {
     this.score += n;
@@ -924,7 +959,7 @@ class Game {
       sx = e.touches[0].clientX; sy = e.touches[0].clientY;
     }, { passive: false });
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'play') this.state = 'pause'; });
-    addEventListener('resize', () => this.fit());
+    addEventListener('resize', () => { this.fit(); if (this.portrait() && (this.state === 'play' || this.state === 'ready')) this.state = 'pause'; });
     addEventListener('orientationchange', () => setTimeout(() => this.fit(), 200));
   }
   loop(t) {
