@@ -59,6 +59,12 @@ h2{font-size:36px;line-height:1.05}
 .adbox{width:80%;max-width:320px;height:170px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:#2a1a00;background:linear-gradient(135deg,#ffe066,#7cff6b)}
 .hint{font-size:13px!important;opacity:.55!important}
 #newBest{color:#7cff6b;opacity:1!important;font-weight:700}
+.acct{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:14px}
+.acct .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+.sm{font:500 14px Fredoka,system-ui,sans-serif;padding:7px 16px;border-radius:99px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#e9fff0;cursor:pointer}
+.sm.g{background:#fff;color:#222;border:0}
+.acct .err{color:#ff8a8a}
+.acct small{opacity:.6;max-width:34ch}
 button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
 #rotate{display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:50;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:#050c09;font-size:20px}
 #rotate svg{width:84px;height:84px;fill:none;stroke:#ffcf3f;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;animation:tilt 2s ease-in-out infinite}
@@ -108,6 +114,7 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
       <div class="pick" id="pick"></div>
       <button id="play" class="btn">Başla</button>
       <input id="name" maxlength="12" placeholder="Oyuncu adın" aria-label="Oyuncu adı" autocomplete="off">
+      <div id="acct" class="acct"></div>
       <p>Rekor: <b id="menuBest">0</b></p>
       <p class="hint">Ok tuşları / WASD · Mobilde ekranı kaydır</p>
     </div>
@@ -134,6 +141,48 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
   </div>
 </div>
 <div id="rotate"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><p>Oynamak için telefonunu yan çevir</p></div>
+<script type="module">
+// Firebase: Google girişi + ortak sıralama. Bu ayarlar gizli değildir; güvenliği Firestore kuralları sağlar.
+const CFG = { apiKey: 'AIzaSyCBmdB82HfkQPPO1d_-M5Fl6znudl0JV70', authDomain: 'zombi-labirenti.firebaseapp.com', projectId: 'zombi-labirenti', appId: '1:215863383566:web:21ae631eb0f95d1fbc0e5f' };
+if (CFG.apiKey) {
+  const V = 'https://www.gstatic.com/firebasejs/13.5.1/';
+  Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore.js')]).then(([A, U, F]) => {
+    const app = A.initializeApp(CFG), auth = U.getAuth(app), db = F.getFirestore(app);
+    class Cloud {
+      constructor() {
+        this.user = null; this.profile = null; this.subs = [];
+        U.onAuthStateChanged(auth, u => {
+          this.user = u;
+          (u ? F.getDoc(F.doc(db, 'players', u.uid)).then(d => d.exists() ? d.data() : null) : Promise.resolve(null))
+            .then(p => { this.profile = p; this.emit(); }, () => { this.profile = null; this.emit(); });
+        });
+      }
+      on(f) { this.subs.push(f); }
+      emit() { this.subs.forEach(f => f()); }
+      signIn() { return U.signInWithPopup(auth, new U.GoogleAuthProvider()); }
+      signOut() { return U.signOut(auth); }
+      claim(name) { // ad benzersiz olsun diye names/{küçük harf} belgesi bu oyuncuya ayrılır
+        const uid = this.user.uid, key = name.toLowerCase(), old = this.profile, b = F.writeBatch(db);
+        if (!old || old.key !== key) b.set(F.doc(db, 'names', key), { uid });
+        if (old && old.key !== key) b.delete(F.doc(db, 'names', old.key));
+        const p = { name, key, best: old ? old.best : 0, level: old ? old.level : 0 };
+        b.set(F.doc(db, 'players', uid), Object.assign({ updated: F.serverTimestamp() }, p));
+        return b.commit().then(() => { this.profile = p; this.emit(); });
+      }
+      submit(score, level) {
+        const p = this.profile; if (!p || score <= p.best) return Promise.resolve();
+        const n = Object.assign({}, p, { best: score, level });
+        return F.setDoc(F.doc(db, 'players', this.user.uid), Object.assign({ updated: F.serverTimestamp() }, n)).then(() => { this.profile = n; this.emit(); });
+      }
+      top(k) {
+        return F.getDocs(F.query(F.collection(db, 'players'), F.orderBy('best', 'desc'), F.limit(k)))
+          .then(q => q.docs.map(d => d.data()).filter(r => r.best > 0).map(r => ({ n: r.name, s: r.best })));
+      }
+    }
+    window.ZCloud = new Cloud(); dispatchEvent(new Event('zcloud'));
+  }).catch(() => {}); // ağ yoksa veya engelliyse oyun yerel sıralamayla devam eder
+}
+</script>
 <script>
 {
 const MAPS = [ // her bölüm sıradaki harita; bitince başa döner
@@ -734,7 +783,9 @@ class Game {
     this.renderPick();
     this.cv = $('#c'); this.ctx = this.cv.getContext('2d');
     this.snd = new Sound(); this.fx = new FX(); this.ads = new Ads(); this.board = new Board();
-    $('#name').value = Store.get('zombiName') || ''; this.renderBoard();
+    $('#name').value = Store.get('zombiName') || ''; this.renderBoard(); this.renderAccount();
+    const hook = () => { this.cloud = window.ZCloud; this.cloud.on(() => { this.renderAccount(); this.refreshBoard(); }); };
+    if (window.ZCloud) hook(); else addEventListener('zcloud', hook);
     this.best = +Store.get('zombiBest') || 0;
     this.level = 1; this.score = 0; this.lives = 3; this.state = 'menu'; this.shake = 0;
     this.loadLevel(); this.bind(); this.fit(); this.syncSound();
@@ -761,7 +812,8 @@ class Game {
   }
   start() {
     this.snd.unlock();
-    this.player = ($('#name').value.trim() || 'Oyuncu').slice(0, 12); Store.set('zombiName', this.player);
+    const prof = this.cloud && this.cloud.profile;
+    this.player = prof ? prof.name : ($('#name').value.trim() || 'Oyuncu').slice(0, 12); Store.set('zombiName', this.player);
     this.score = 0; this.lives = 3; this.level = 1;
     this.loadLevel(); this.ready(); this.landscape();
     $('#menu').classList.add('hide'); $('#over').classList.add('hide');
@@ -845,6 +897,7 @@ class Game {
   gameOver() {
     this.state = 'over';
     this.board.add(this.player, this.score); this.renderBoard();
+    if (this.cloud) this.cloud.submit(this.score, this.level).then(() => this.refreshBoard(), () => {});
     $('#final').textContent = this.score;
     $('#newBest').classList.toggle('hide', !this.recorded);
     $('#over').classList.remove('hide');
@@ -888,7 +941,7 @@ class Game {
   }
   renderBoard() { // ilk 2 sürekli üstte; oyun sonunda ilk 10 (adlar her zaman düz metin olarak yazılır)
     const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
-    const pod = $('#podium'), list = $('#board'), top = this.board.top(10);
+    const pod = $('#podium'), list = $('#board'), top = this.globalTop || this.board.top(10);
     pod.textContent = ''; list.textContent = '';
     if (!top.length) pod.appendChild(el('div', 'rank', 'Henüz sıralama yok, ilk sen ol!'));
     top.slice(0, 2).forEach((r, i) => {
@@ -901,6 +954,25 @@ class Game {
       li.append(el('i', '', (i + 1) + '.'), el('span', '', r.n), el('b', '', r.s));
       list.appendChild(li);
     });
+  }
+  refreshBoard() { if (this.cloud) this.cloud.top(10).then(r => { this.globalTop = r; this.renderBoard(); }, () => {}); }
+  renderAccount() { // menüdeki hesap alanı: giriş yoksa misafir, varsa ad ve çıkış
+    const box = $('#acct'), c = this.cloud; box.textContent = '';
+    if (!c) return;
+    const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+    const btn = (txt, cls, fn) => { const b = el('button', 'sm ' + cls, txt); b.addEventListener('click', fn); return b; };
+    const row = el('div', 'row'), err = el('div', 'err'), fail = e => { err.textContent = e && e.code === 'permission-denied' ? 'Bu ad alınmış, başka bir ad dene.' : 'İşlem yapılamadı, tekrar dene.'; };
+    if (!c.user) {
+      row.append(btn('Google ile giriş', 'g', () => c.signIn().catch(e => { if (!e || e.code !== 'auth/popup-closed-by-user') fail(e); })));
+      box.append(row, el('small', '', 'Giriş yapmadan da oynayabilirsin; ortak sıralamaya girmek için giriş yap. E-postan kaydedilmez, sıralamada sadece oyuncu adın ve skorun görünür.'));
+    } else {
+      const save = () => { const n = $('#name').value.trim(); if (n.length < 2 || n.length > 12) { err.textContent = 'Ad 2-12 karakter olmalı.'; return; } c.claim(n).catch(fail); };
+      if (c.profile) { $('#name').value = c.profile.name; row.append(el('span', '', 'Giriş: ' + c.profile.name + ' · En iyi ' + c.profile.best)); }
+      else row.append(el('span', '', 'Oyuncu adını yaz ve kaydet'));
+      row.append(btn(c.profile ? 'Adı değiştir' : 'Adı kaydet', '', save), btn('Çıkış', '', () => c.signOut()));
+      box.append(row);
+    }
+    box.append(err);
   }
   renderPick() {
     $('#pick').innerHTML = HEROES.map(([n, l]) => '<button data-h="' + n + '" class="' + (n === this.heroName ? 'on' : '') + '"><img src="' + ART[n] + '" alt="">' + l + '</button>').join('');
