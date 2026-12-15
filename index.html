@@ -762,9 +762,16 @@ class AdMobAds extends Ads {
     // Avrupa vb. için izin formu (gerekirse), sonra başlat
     this.ready = this.p.requestConsentInfo()
       .then(c => c.isConsentFormAvailable && c.status === 'REQUIRED' ? this.p.showConsentForm() : c)
+      .then(c => { this.privacyLink(c); return c; })
       .catch(() => ({ canRequestAds: true }))
       .then(c => c.canRequestAds !== false && this.p.initialize().then(() => true))
       .then(ok => { this.live = !!ok; }, () => { this.live = false; });
+  }
+  privacyLink(c) { // Avrupa'daki oyuncu verdiği izni sonradan değiştirebilsin (Google şartı)
+    if (c.privacyOptionsRequirementStatus !== 'REQUIRED') return;
+    const a = document.createElement('a'); a.href = '#'; a.textContent = 'Reklam izinleri'; a.style.color = 'inherit';
+    a.onclick = e => { e.preventDefault(); this.p.showPrivacyOptionsForm().catch(() => {}); };
+    const hint = $('.hint'); if (hint) hint.append(' · ', a);
   }
   opts(id) { return { adId: id, isTesting: ADS_TEST, immersiveMode: true }; }
   // reklamı yükleyip gösterir; olaylar gelince ya da zaman aşımında biter
