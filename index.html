@@ -142,6 +142,10 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
   </div>
 </div>
 <div id="rotate"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><p>Oynamak için telefonunu yan çevir</p></div>
+<script>
+// Android uygulaması (Capacitor) mı? Her iki betik de kullanır
+window.NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+</script>
 <script type="module">
 // Firebase: Google girişi + ortak sıralama. Bu ayarlar gizli değildir; güvenliği Firestore kuralları sağlar.
 const CFG = { apiKey: 'AIzaSyCBmdB82HfkQPPO1d_-M5Fl6znudl0JV70', authDomain: 'zombi-labirenti.firebaseapp.com', projectId: 'zombi-labirenti', appId: '1:215863383566:web:21ae631eb0f95d1fbc0e5f' };
@@ -152,6 +156,7 @@ if (CFG.apiKey) {
     class Cloud {
       constructor() {
         this.user = null; this.profile = null; this.subs = [];
+        this.native = NATIVE ? window.Capacitor.Plugins.FirebaseAuthentication : null; // Android Google girişi eklentisi
         U.onAuthStateChanged(auth, u => {
           this.user = u;
           (u ? F.getDoc(F.doc(db, 'players', u.uid)).then(d => d.exists() ? d.data() : null) : Promise.resolve(null))
@@ -160,8 +165,12 @@ if (CFG.apiKey) {
       }
       on(f) { this.subs.push(f); }
       emit() { this.subs.forEach(f => f()); }
-      signIn() { return U.signInWithPopup(auth, new U.GoogleAuthProvider()); }
-      signOut() { return U.signOut(auth); }
+      signIn() {
+        if (!this.native) return U.signInWithPopup(auth, new U.GoogleAuthProvider());
+        // Android uygulaması: Google hesabı telefonun kendi ekranıyla seçilir, kimlik Firebase'e aktarılır
+        return this.native.signInWithGoogle().then(r => U.signInWithCredential(auth, U.GoogleAuthProvider.credential(r.credential.idToken)));
+      }
+      signOut() { if (this.native) this.native.signOut().catch(() => {}); return U.signOut(auth); }
       autoClaim(u, n) { // ilk girişte Google adından "Ad S." üretilir; alınmışsa sonuna sayı eklenir
         const w = (u.displayName || '').trim().split(/\s+/).filter(Boolean);
         const tail = (w.length > 1 ? ' ' + w[w.length - 1][0].toLocaleUpperCase('tr') + '.' : '') + (n > 1 ? n : '');
@@ -691,8 +700,6 @@ class Zombie extends Mover {
 
 // Ödüllü reklam: oyun kendi sitesinde Google H5 Games Ads (adBreak) ile yayınlanırsa onu kullanır,
 // yoksa (ör. claude.ai önizlemesi) akışı denemek için test reklamı gösterir. Sonuç: izlendi mi (true/false)
-// Android uygulamasında (Capacitor) AdSense kullanılmaz; uygulama reklamı AdMob ile gelir
-const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const ADS_CLIENT = NATIVE ? '' : 'ca-pub-8397537204121017'; // AdSense yayıncı kimliği, ör. 'ca-pub-1234567890123456'
 const ADS_TEST = true; // onay gelene kadar Google test reklamları
 class Ads {
@@ -740,6 +747,48 @@ class Ads {
     const end = ok => { clearInterval(timer); box.classList.add('hide'); close.onclick = skip.onclick = null; done(ok); };
     close.onclick = () => end(true); skip.onclick = () => end(false);
     tick(); box.classList.remove('hide');
+  }
+}
+// Android uygulaması: AdMob (Google'ın uygulama reklamları). Web'deki akışın aynısı, yalnız kaynak farklı
+const ADMOB = ADS_TEST // test modunda Google'ın herkese açık Android test birimleri (hesap onayı beklemez)
+  ? { rewarded: 'ca-app-pub-3940256099942544/5224354917', interstitial: 'ca-app-pub-3940256099942544/1033173712' }
+  : { rewarded: 'ca-app-pub-8397537204121017/3941983422', interstitial: 'ca-app-pub-8397537204121017/2660691346' };
+class AdMobAds extends Ads {
+  constructor() {
+    super();
+    this.p = window.Capacitor.Plugins.AdMob; this.on = {}; this.lastInter = Date.now();
+    ['interstitialAdDismissed', 'interstitialAdFailedToShow', 'onRewardedVideoAdReward', 'onRewardedVideoAdDismissed', 'onRewardedVideoAdFailedToShow']
+      .forEach(ev => this.p.addListener(ev, () => { if (this.on[ev]) this.on[ev](); }));
+    // Avrupa vb. için izin formu (gerekirse), sonra başlat
+    this.ready = this.p.requestConsentInfo()
+      .then(c => c.isConsentFormAvailable && c.status === 'REQUIRED' ? this.p.showConsentForm() : c)
+      .catch(() => ({ canRequestAds: true }))
+      .then(c => c.canRequestAds !== false && this.p.initialize().then(() => true))
+      .then(ok => { this.live = !!ok; }, () => { this.live = false; });
+  }
+  opts(id) { return { adId: id, isTesting: ADS_TEST, immersiveMode: true }; }
+  // reklamı yükleyip gösterir; olaylar gelince ya da zaman aşımında biter
+  play(prep, show, id, events, wait) {
+    return new Promise(done => {
+      const end = this.once(v => { events.forEach(e => { this.on[e] = null; }); done(v); });
+      let over = false;
+      const t = setTimeout(() => { over = true; end(null); }, wait); // yüklenmezse oyun beklemez, geç gelen reklam da gösterilmez
+      let rewarded = false;
+      this.on.onRewardedVideoAdReward = () => { rewarded = true; };
+      events.forEach(e => { if (e !== 'onRewardedVideoAdReward') this.on[e] = () => end(rewarded); });
+      this.ready.then(() => this.live ? this.p[prep](this.opts(id)) : Promise.reject())
+        .then(() => { if (over) return; clearTimeout(t); return this.p[show](); })
+        .catch(() => { clearTimeout(t); end(null); });
+    });
+  }
+  interstitial() { // en fazla 90 saniyede bir
+    if (Date.now() - this.lastInter < 90000) return Promise.resolve();
+    this.lastInter = Date.now();
+    return this.play('prepareInterstitial', 'showInterstitial', ADMOB.interstitial, ['interstitialAdDismissed', 'interstitialAdFailedToShow'], 6000).then(() => {});
+  }
+  showRewarded() { // reklam gelmezse (null) oyuncu cezalandırılmaz
+    return this.play('prepareRewardVideoAd', 'showRewardVideoAd', ADMOB.rewarded, ['onRewardedVideoAdReward', 'onRewardedVideoAdDismissed', 'onRewardedVideoAdFailedToShow'], 10000)
+      .then(v => v === null ? true : v);
   }
 }
 
@@ -817,7 +866,7 @@ class Game {
     this.heroName = ART[Store.get('zombiHero')] ? Store.get('zombiHero') : 'hero';
     this.renderPick();
     this.cv = $('#c'); this.ctx = this.cv.getContext('2d');
-    this.snd = new Sound(); this.fx = new FX(); this.ads = new Ads(); this.board = new Board();
+    this.snd = new Sound(); this.fx = new FX(); this.ads = (NATIVE ? new AdMobAds() : new Ads()); this.board = new Board();
     $('#name').value = Store.get('zombiName') || ''; this.renderBoard(); this.renderAccount();
     const hook = () => { this.cloud = window.ZCloud; this.cloud.on(() => { this.renderAccount(); this.refreshBoard(); }); };
     if (window.ZCloud) hook(); else addEventListener('zcloud', hook);
@@ -998,10 +1047,8 @@ class Game {
     const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
     const btn = (txt, cls, fn) => { const b = el('button', 'sm ' + cls, txt); b.addEventListener('click', fn); return b; };
     const row = el('div', 'row'), err = el('div', 'err'), fail = e => { err.textContent = e && e.code === 'permission-denied' ? 'Bu ad alınmış, başka bir ad dene.' : 'İşlem yapılamadı, tekrar dene.'; };
-    if (!c.user && NATIVE) { // uygulamada tarayıcı giriş penceresi çalışmaz; Android girişi sonraki sürümde
-      box.append(el('small', '', 'Ortak sıralamayı görebilirsin. Uygulamada Google ile giriş yakında geliyor; şimdilik misafir olarak oynuyorsun.'));
-    } else if (!c.user) {
-      row.append(btn('Google ile giriş', 'g', () => c.signIn().catch(e => { if (!e || e.code !== 'auth/popup-closed-by-user') fail(e); })));
+    if (!c.user) {
+      row.append(btn('Google ile giriş', 'g', () => c.signIn().catch(e => { if (e && e.code !== 'auth/popup-closed-by-user' && !/cancel/i.test(e.message || '')) fail(e); })));
       box.append(row, el('small', '', 'Giriş yapmadan da oynayabilirsin; ortak sıralamaya girmek için giriş yap. Adın Google hesabından otomatik alınır (ör. Ayşe K.), istersen değiştirebilirsin. E-postan sıralamada gösterilmez.'));
     } else {
       const save = () => { const n = $('#name').value.trim(); if (n.length < 2 || n.length > 12) { err.textContent = 'Ad 2-12 karakter olmalı.'; return; } c.claim(n).catch(fail); };
