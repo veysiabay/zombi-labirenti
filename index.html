@@ -59,33 +59,27 @@ h2{font-size:36px;line-height:1.05}
 .adbox{width:80%;max-width:320px;height:170px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:#2a1a00;background:linear-gradient(135deg,#ffe066,#7cff6b)}
 .hint{font-size:13px!important;opacity:.55!important}
 #newBest{color:#7cff6b;opacity:1!important;font-weight:700}
-#pad{display:none;grid-template-columns:repeat(3,66px);grid-template-rows:repeat(2,58px);gap:10px;justify-content:center}
-@media (hover:none),(pointer:coarse){#pad{display:grid}}
-#pad button{border:1px solid rgba(255,255,255,.14);border-radius:18px;background:rgba(255,255,255,.07);color:#ffcf3f;display:flex;align-items:center;justify-content:center}
-#pad button:active{background:rgba(255,207,63,.25)}
-#pad svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.u{grid-column:2}.l{grid-column:1;grid-row:2}.dn{grid-column:2;grid-row:2}.r{grid-column:3;grid-row:2}
-.dn svg{transform:rotate(180deg)}.l svg{transform:rotate(-90deg)}.r svg{transform:rotate(90deg)}
 button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
 #rotate{display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:50;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:#050c09;font-size:20px}
 #rotate svg{width:84px;height:84px;fill:none;stroke:#ffcf3f;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;animation:tilt 2s ease-in-out infinite}
 @keyframes tilt{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (pointer:coarse) and (orientation:portrait){#rotate{display:flex}}
-/* Telefon/tablet yatay: solda yön tuşları, ortada oyun, sağda skor paneli */
+/* Telefon/tablet yatay: oyun tüm ekranda, skor/can/ses üstte şeffaf */
 @media (pointer:coarse) and (orientation:landscape){
-  #app{max-width:none;display:grid;grid-template-columns:auto minmax(0,1fr) minmax(140px,22vw);grid-template-rows:auto auto 1fr;column-gap:10px;padding:6px 10px;padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
-  #pad{grid-column:1;grid-row:1/4;align-self:center;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);gap:5px}
-  .u{grid-column:2;grid-row:1}.l{grid-column:1;grid-row:2}.r{grid-column:3;grid-row:2}.dn{grid-column:2;grid-row:3}
-  #stage{grid-column:2;grid-row:1/4;margin:0}
-  #top{grid-column:3;grid-row:1;display:grid;grid-template-columns:1fr auto auto;gap:6px;padding:6px 8px}
-  #mid{grid-column:1/4;grid-row:2}
-  .ib{width:36px;height:36px}
-  #top .chip{font-size:12px;padding:2px 6px;text-align:center}
-  .stat b{font-size:20px}
-  #podium{grid-column:3;grid-row:2;flex-direction:column;align-items:stretch;gap:4px;margin-top:6px}
-  .rank{max-width:none}
-  #effects{grid-column:3;grid-row:3;flex-direction:column;align-items:stretch;justify-content:flex-start;align-content:flex-start}
-  .ov{padding:10px;gap:8px;overflow:auto}
+  #app{max-width:none;padding:0;position:relative}
+  #stage{position:absolute;top:0;left:0;right:0;bottom:0;margin:0}
+  canvas{border-radius:0;box-shadow:none}
+  #top,#podium,#effects{position:absolute;z-index:5;pointer-events:none;margin:0}
+  #top{top:6px;left:8px;right:8px;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));padding:0;gap:8px;background:none;border:0;text-shadow:0 1px 4px rgba(0,0,0,.9)}
+  #top .ib{pointer-events:auto;width:36px;height:36px;background:rgba(0,0,0,.3);opacity:.85}
+  .stat small{font-size:11px}.stat b{font-size:22px}
+  #top .chip{font-size:12px;background:rgba(0,0,0,.3)}
+  #podium{top:52px;left:8px;left:max(8px,env(safe-area-inset-left));flex-direction:column;align-items:flex-start;gap:4px}
+  .rank{max-width:150px;font-size:12px;background:rgba(0,0,0,.3);border:0;opacity:.85}
+  .rank i{width:20px;height:20px}
+  #effects{top:52px;right:8px;right:max(8px,env(safe-area-inset-right));flex-direction:column;align-items:flex-end}
+  .eff{background:rgba(0,0,0,.35)}
+  .ov{z-index:10;border-radius:0;padding:10px;gap:8px;overflow:auto}
   h1{font-size:28px}h2{font-size:24px}.big{font-size:36px!important}
   .ov p{font-size:14px}
   .pick img{height:52px}.pick button{width:76px;padding:4px}
@@ -115,7 +109,7 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
       <button id="play" class="btn">Başla</button>
       <input id="name" maxlength="12" placeholder="Oyuncu adın" aria-label="Oyuncu adı" autocomplete="off">
       <p>Rekor: <b id="menuBest">0</b></p>
-      <p class="hint">Ok tuşları / WASD · Mobilde kaydır veya alttaki tuşlar</p>
+      <p class="hint">Ok tuşları / WASD · Mobilde ekranı kaydır</p>
     </div>
     <div id="offer" class="ov hide">
       <h2>Canın bitti!</h2>
@@ -137,12 +131,6 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
       <ol class="board" id="board"></ol>
       <button id="again" class="btn">Tekrar oyna</button>
     </div>
-  </div>
-  <div id="pad">
-    <button class="u" data-d="0,-1" aria-label="Yukarı"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
-    <button class="l" data-d="-1,0" aria-label="Sol"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
-    <button class="dn" data-d="0,1" aria-label="Aşağı"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
-    <button class="r" data-d="1,0" aria-label="Sağ"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
   </div>
 </div>
 <div id="rotate"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><p>Oynamak için telefonunu yan çevir</p></div>
@@ -941,11 +929,6 @@ class Game {
       if (d) { e.preventDefault(); this.steer(d); }
       else if (key === 'p') this.togglePause();
       else if ((key === 'Enter' || key === ' ') && (this.state === 'menu' || this.state === 'over')) { e.preventDefault(); this.start(); }
-    });
-    [].forEach.call(document.querySelectorAll('#pad button'), btn => {
-      const d = btn.getAttribute('data-d').split(',').map(Number);
-      btn.addEventListener('touchstart', e => { e.preventDefault(); this.steer(d); }, { passive: false });
-      btn.addEventListener('mousedown', () => this.steer(d));
     });
     let sx = null, sy = null;
     const st = $('#stage');
