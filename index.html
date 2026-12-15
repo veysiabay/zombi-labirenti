@@ -2,6 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
+<meta name="google-adsense-account" content="ca-pub-8397537204121017">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#06100c">
 <title>Zombi Labirenti</title>
@@ -690,7 +691,7 @@ class Zombie extends Mover {
 
 // Ödüllü reklam: oyun kendi sitesinde Google H5 Games Ads (adBreak) ile yayınlanırsa onu kullanır,
 // yoksa (ör. claude.ai önizlemesi) akışı denemek için test reklamı gösterir. Sonuç: izlendi mi (true/false)
-const ADS_CLIENT = ''; // AdSense yayıncı kimliği, ör. 'ca-pub-1234567890123456'
+const ADS_CLIENT = 'ca-pub-8397537204121017'; // AdSense yayıncı kimliği, ör. 'ca-pub-1234567890123456'
 const ADS_TEST = true; // onay gelene kadar Google test reklamları
 class Ads {
   constructor() { // ADS_CLIENT doldurulunca Google H5 Games Ads (AdSense) yüklenir; boşken test reklamı gösterilir
@@ -702,25 +703,30 @@ class Ads {
     sc.async = true; sc.crossOrigin = 'anonymous';
     sc.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + ADS_CLIENT;
     if (ADS_TEST) sc.setAttribute('data-adbreak-test', 'on');
+    sc.onerror = () => { this.live = false; }; // engelleyici varsa test reklamına düş
     document.head.appendChild(sc);
     window.adConfig({ preloadAdBreaks: 'on', sound: 'on' });
   }
+  once(f) { let d = false; return v => { if (!d) { d = true; f(v); } }; }
   interstitial() { // bölüm geçişinde; sıklığı Google kendisi sınırlar
     return new Promise(done => {
       if (!this.live) return done();
-      window.adBreak({ type: 'next', name: 'level-done', adBreakDone: () => done() });
+      let started = false; const end = this.once(done);
+      setTimeout(() => { if (!started) end(); }, 2500); // Google yanıt vermezse oyun beklemez
+      window.adBreak({ type: 'next', name: 'level-done', beforeAd: () => { started = true; }, adBreakDone: () => end() });
     });
   }
   showRewarded() {
     return new Promise(done => {
       if (!this.live) return this.demo(done);
-      let viewed = false, offered = false;
+      let viewed = false, offered = false; const end = this.once(done);
+      setTimeout(() => { if (!offered) end(true); }, 4000); // reklam gelmezse oyuncu canını yine alır
       window.adBreak({
         type: 'reward', name: 'extra-life',
         beforeReward: showAd => { offered = true; showAd(); },
         adViewed: () => { viewed = true; },
         adDismissed: () => {},
-        adBreakDone: () => done(viewed || !offered), // o an reklam yoksa oyuncu cezalandırılmaz
+        adBreakDone: () => end(viewed || !offered), // o an reklam yoksa oyuncu cezalandırılmaz
       });
     });
   }
