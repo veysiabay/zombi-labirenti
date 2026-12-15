@@ -116,7 +116,7 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
       <input id="name" maxlength="12" placeholder="Oyuncu adın" aria-label="Oyuncu adı" autocomplete="off">
       <div id="acct" class="acct"></div>
       <p>Rekor: <b id="menuBest">0</b></p>
-      <p class="hint">Ok tuşları / WASD · Mobilde ekranı kaydır</p>
+      <p class="hint">Ok tuşları / WASD · Mobilde ekranı kaydır · <a href="../gizlilik.html" target="_blank" rel="noopener" style="color:inherit">Gizlilik</a></p>
     </div>
     <div id="offer" class="ov hide">
       <h2>Canın bitti!</h2>
@@ -991,7 +991,7 @@ class Game {
     const row = el('div', 'row'), err = el('div', 'err'), fail = e => { err.textContent = e && e.code === 'permission-denied' ? 'Bu ad alınmış, başka bir ad dene.' : 'İşlem yapılamadı, tekrar dene.'; };
     if (!c.user) {
       row.append(btn('Google ile giriş', 'g', () => c.signIn().catch(e => { if (!e || e.code !== 'auth/popup-closed-by-user') fail(e); })));
-      box.append(row, el('small', '', 'Giriş yapmadan da oynayabilirsin; ortak sıralamaya girmek için giriş yap. Adın Google hesabından otomatik alınır (ör. Ayşe K.), istersen değiştirebilirsin. E-postan kaydedilmez.'));
+      box.append(row, el('small', '', 'Giriş yapmadan da oynayabilirsin; ortak sıralamaya girmek için giriş yap. Adın Google hesabından otomatik alınır (ör. Ayşe K.), istersen değiştirebilirsin. E-postan sıralamada gösterilmez.'));
     } else {
       const save = () => { const n = $('#name').value.trim(); if (n.length < 2 || n.length > 12) { err.textContent = 'Ad 2-12 karakter olmalı.'; return; } c.claim(n).catch(fail); };
       if (c.profile) { $('#name').value = c.profile.name; row.append(el('span', '', 'Giriş: ' + c.profile.name + ' · En iyi ' + c.profile.best)); }
