@@ -34,7 +34,7 @@ body{background:#050c09 radial-gradient(120% 80% at 50% 0%,#1b4a30 0%,#0b1d14 45
 .r1 i{background:#ffcf3f}.r2 i{background:#cfd6de}
 #name{font:500 16px Fredoka,system-ui,sans-serif;padding:10px 14px;border-radius:12px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#e9fff0;text-align:center;width:220px}
 #name:focus,#findName:focus{outline:none;border-color:#ffcf3f}
-#friends,#lobby,#shop{z-index:11}#iap{z-index:12}
+#friends,#lobby,#shop,#levels{z-index:11}#lvList{max-width:560px;max-height:58vh;overflow-y:auto}#lvList li{align-items:center}#iap{z-index:12}
 #shop{justify-content:flex-start}
 .rules{max-width:640px;max-height:62vh;overflow-y:auto;text-align:left;font-size:14px;line-height:1.45;padding:0 6px}.rules h4{margin:12px 0 4px;color:#ffcf3f}.rules ul{margin:0;padding-left:18px}.gearfx{border-color:#c8cbd6!important;color:#fff!important}
 .shop{display:flex;gap:10px;overflow-x:auto;max-width:100%;padding:4px 2px 10px}
@@ -186,6 +186,7 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
       <p id="shopMsg" class="hint"></p>
       <button id="shopClose" class="btn ghost">Kapat</button>
     </div>
+    <div id="levels" class="ov hide"><h2>Bölüm seç</h2><p class="hint">Bitirdiğin binaların istediğin katından başla.</p><ul class="board" id="lvList"></ul><button id="lvClose" class="btn ghost">Kapat</button></div>
     <div id="rules" class="ov hide">
       <h2>Kurallar</h2>
       <div id="rulesBox" class="rules"></div>
@@ -391,7 +392,7 @@ if (CFG.apiKey) {
       }
       saveWallet(w, newDay) { return F.setDoc(F.doc(db, 'wallets', this.user.uid), Object.assign({}, w, { at: F.serverTimestamp(), dayAt: newDay ? F.serverTimestamp() : w.dayAt })); }
       progress() { return this.user ? F.getDoc(F.doc(db, 'progress', this.user.uid)).then(d => d.exists() ? d.data() : {}) : Promise.resolve(null); } // kalınan bina
-      saveProgress(m, L) { if (!this.user) return; const o = {}; o[m] = L; F.setDoc(F.doc(db, 'progress', this.user.uid), o, { merge: true }).catch(() => {}); }
+      saveProgress(m, L, M) { if (!this.user) return; const o = {}; o[m] = L; if (M) o['M' + m] = M; F.setDoc(F.doc(db, 'progress', this.user.uid), o, { merge: true }).catch(() => {}); }
       top(k) {
         return F.getDocs(F.query(F.collection(db, 'players'), F.orderBy('best', 'desc'), F.limit(k)))
           .then(q => q.docs.map(d => d.data()).filter(r => r.best > 0).map(r => ({ n: r.name, s: r.best })));
@@ -802,6 +803,24 @@ class Race { // canlı meydan okuma: iki oyuncu aynı tohumla, sunucu saatine g�
     if (this.id && this.rt && !this.live) this.rt.D.remove(this.ref('p/' + this.uid)).catch(() => {});
     this.id = ''; this.goAt = 0; this.live = false; this.p = {};
   }
+}
+
+class LevelPick { // bölüm seç: bitirilen binaların istenen katından başla
+  constructor(g) { this.g = g; $('#lvClose').addEventListener('click', () => $('#levels').classList.add('hide')); }
+  done() { const M = this.g.maxAt(), out = []; for (let b = 0; (b + 1) * FLOORS + 1 <= M; b++) out.push(b); return out; } // bina tamam: sonraki binanın 1. katına ulaşıldı
+  open() {
+    const g = this.g, list = $('#lvList'), M = g.maxAt();
+    const row = txt => { const li = document.createElement('li'), n = document.createElement('span'); n.textContent = txt; li.appendChild(n); list.appendChild(li); return li; };
+    const btn = (li, txt, L) => { const b = document.createElement('button'); b.className = 'sm'; b.textContent = txt; b.addEventListener('click', () => this.go(L)); li.appendChild(b); };
+    list.textContent = '';
+    btn(row('En ileri: ' + Places.of(M).name + ' · Kat ' + ((M - 1) % FLOORS + 1)), 'Git', M);
+    this.done().reverse().forEach(b => {
+      const w = Math.floor(b / PLACES.length), li = row('✓ ' + PLACES[b % PLACES.length].name + (w ? ' (' + (w + 1) + '. tur)' : ''));
+      for (let f = 1; f <= FLOORS; f++) btn(li, f + '. kat', b * FLOORS + f);
+    });
+    $('#levels').classList.remove('hide');
+  }
+  go(L) { $('#levels').classList.add('hide'); this.g.duel = null; this.g.renderDuel(); this.g.setResume(L); this.g.start(); }
 }
 
 class Duel {
@@ -2057,6 +2076,7 @@ class Game {
     this.art = art; this.skins = {}; this.zskin = {}; Places.ev = art.img.evler; Places.cars = art.img.arabalar;
     ['brute', 'chaser', 'hero', 'maya', 'marcus'].forEach(n => this.skins[n] = { base: art.img[n], scared: art.tint(n, '#4d7dff', 0.55), flash: art.tint(n, '#ffffff', 0.75) });
     this.heroName = ART[Store.get('zombiHero')] ? Store.get('zombiHero') : 'hero';
+    this.levels = new LevelPick(this);
     this.zpick = Store.get('zombiMode') === '1'; this.duel = Duel.read();
     this.renderPick(); this.renderDuel();
     this.cv = $('#c'); this.ctx = this.cv.getContext('2d'); this.scene = new Scene(this.ctx);
@@ -2095,9 +2115,9 @@ class Game {
     const lines = f === 1 ? (w ? (pl.i ? null : saga.again) : saga.places[pl.i].in) : (w ? null : saga.places[pl.i]['f' + f]);
     const scene = () => S.part(w + ':' + pl.i + ':' + f + (pl.i === 1 && f === 2 ? 'c' : ''), lines, pl.name + (f > 1 ? ' · Kat ' + f : ''), () => this.ready());
     if (this.coop.on) return this.ready(); // birlikte oynarken sahneler herkesi bekletmesin
+    if (!this.duel && L !== this.resumeAt()) this.setResume(L); // her kat kaydedilir: sonraki oyun bu kattan başlar
     if (f > 1 || this.duel) return scene();
     const map = () => this.cmap.show(pl, scene);
-    if (!this.coop.on && !this.duel && L !== this.resumeAt()) this.setResume(L); // bina girişi kaydedilir: sonraki oyun buradan başlar
     if (L === 1 || res) return map(); // devam edilen oyunda önceki mekânın kapanışı gösterilmez
     const prev = Places.of(L - 1), pw = Math.floor((L - 2) / (FLOORS * PLACES.length));
     S.part(pw + ':' + prev.i + ':out', pw ? null : saga.places[prev.i].out, prev.name + ' · Görev tamam', map);
@@ -2350,21 +2370,27 @@ class Game {
     this.level = d ? 1 : this.resumeAt(); this.loadLevel();
   }
   get resumeKey() { return 'zombiPlace' + (this.zpick ? 'Z' : 'H'); } // insan ve zombi modunun ilerlemesi ayrı
-  setResume(L) { Store.set(this.resumeKey, L); if (this.cloud) this.cloud.saveProgress(this.zpick ? 'Z' : 'H', L); }
+  setResume(L) { const m = this.zpick ? 'Z' : 'H', M = Math.max(this.maxAt(), L); Store.set('zombiMax' + m, M); Store.set(this.resumeKey, L); if (this.cloud) this.cloud.saveProgress(m, L, this.maxAt()); }
+  maxAt() { return Math.max(+Store.get('zombiMax' + (this.zpick ? 'Z' : 'H')) || 1, this.resumeAt()); } // ulaşılan en ileri kat
   syncProgress() { // giriş yapınca kalınan bina hesaptan gelir; hesapta yoksa bu cihazdaki yüklenir
     const c = this.cloud; if (!c || !c.user || this.progUid === c.user.uid) return; this.progUid = c.user.uid;
     c.progress().then(p => {
       if (!p) return;
-      ['H', 'Z'].forEach(m => { const k = 'zombiPlace' + m, cl = +p[m] || 0, lo = +Store.get(k) || 1; if (cl) Store.set(k, cl); else if (lo > 1) c.saveProgress(m, lo); });
+      ['H', 'Z'].forEach(m => {
+        const k = 'zombiPlace' + m, cl = +p[m] || 0, lo = +Store.get(k) || 1, mk = 'zombiMax' + m, cm = +p['M' + m] || 0, mx = Math.max(cm, +Store.get(mk) || 0, cl, lo);
+        if (cl) Store.set(k, cl); else if (lo > 1) c.saveProgress(m, lo);
+        Store.set(mk, mx); if (mx > cm && mx > 1) c.saveProgress(m, cl || lo, mx); // en ileri kat: hesap ve cihazın büyüğü
+      });
       if (this.state === 'menu') { this.renderResume(); this.setup(); }
     }, () => {});
   }
   resumeAt() { const L = +Store.get(this.resumeKey) || 1; return L >= 1 ? L : 1; } // kalınan binanın 1. katı
   renderResume() { // menüde kalınan yer ve baştan başlama
-    const L = this.resumeAt(), box = $('#resume'); box.classList.toggle('hide', L === 1); if (L === 1) return;
-    const pl = Places.of(L), w = Math.floor((L - 1) / (FLOORS * PLACES.length));
-    box.innerHTML = 'Kaldığın yer: <b>' + pl.name + '</b> (1. kattan)' + (w ? ' · ' + (w + 1) + '. tur' : '') + ' · <a href="#" id="restart" style="color:inherit">Baştan başla</a>';
-    $('#restart').onclick = e => { e.preventDefault(); this.setResume(1); this.renderResume(); this.setup(); };
+    const L = this.resumeAt(), box = $('#resume'), done = this.levels.done().length; box.classList.toggle('hide', L === 1 && !done); if (L === 1 && !done) return;
+    const pl = Places.of(L), w = Math.floor((L - 1) / (FLOORS * PLACES.length)), a = id => '<a href="#" id="' + id + '" style="color:inherit">';
+    box.innerHTML = (L > 1 ? 'Kaldığın yer: <b>' + pl.name + '</b> · Kat ' + ((L - 1) % FLOORS + 1) + (w ? ' · ' + (w + 1) + '. tur' : '') + ' · ' + a('restart') + 'Baştan başla</a>' : '') + (done ? (L > 1 ? ' · ' : '') + a('pickLv') + '<b>Bölüm seç</b></a>' : '');
+    if ($('#restart')) $('#restart').onclick = e => { e.preventDefault(); this.setResume(1); this.renderResume(); this.setup(); };
+    if ($('#pickLv')) $('#pickLv').onclick = e => { e.preventDefault(); this.levels.open(); };
   }
   screenDims() { const st = $('#stage'); return MazeGen.size(st.clientWidth || innerWidth, st.clientHeight || innerHeight); }
   onResize() { // menüde ya da bölüm başlamadan ekran değişirse labirenti yeni boyuta göre kur

@@ -117,12 +117,12 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Kalınan bina: progress/{uid} = { H: insan modu seviyesi, Z: zombi modu seviyesi } (binanın 1. katı)
+    // Kalınan kat: progress/{uid} = { H / Z: insan / zombi modunda kalınan kat, MH / MZ: ulaşılan en ileri kat }
     function lvl(d, k) { return !(k in d) || (d[k] is int && d[k] >= 1 && d[k] <= 100000); }
     match /progress/{uid} {
       allow read: if signed() && request.auth.uid == uid;
-      allow write: if signed() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['H', 'Z'])
-        && lvl(request.resource.data, 'H') && lvl(request.resource.data, 'Z');
+      allow write: if signed() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['H', 'Z', 'MH', 'MZ'])
+        && lvl(request.resource.data, 'H') && lvl(request.resource.data, 'Z') && lvl(request.resource.data, 'MH') && lvl(request.resource.data, 'MZ');
     }
 
     // Benzersiz ad rezervasyonu: names/{küçük harf ad} -> { uid }
