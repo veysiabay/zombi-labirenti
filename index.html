@@ -77,6 +77,8 @@ body{background:#050c09 radial-gradient(120% 80% at 50% 0%,#1b4a30 0%,#0b1d14 45
 .story span{font-size:18px;line-height:1.35}
 #pick small{display:block;font-size:10px;font-weight:500;opacity:.7;margin-top:2px}
 #friends .board{max-width:400px}
+#stopBtn{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:5;padding:12px 46px;border-radius:40px;background:rgba(0,0,0,.18);border:2px solid rgba(255,255,255,.75);color:#fff;text-shadow:0 0 8px rgba(0,0,0,.8);box-shadow:0 0 14px rgba(255,255,255,.18);font:700 22px Fredoka,system-ui,sans-serif;letter-spacing:.18em;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:none}
+#stopBtn:active{background:rgba(255,60,60,.35)}#stopBtn.hide{display:none}
 #race{z-index:13}#raceCount{font-size:110px;font-weight:700;line-height:1;color:#ffcf3f;text-shadow:0 0 30px rgba(255,207,63,.6);min-height:110px}
 #invite{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:30;display:flex;gap:8px;align-items:center;padding:10px 14px;border-radius:14px;background:rgba(8,16,10,.95);border:1px solid #7cff6b;box-shadow:0 0 24px rgba(124,255,107,.35);max-width:94vw;animation:lnIn .3s ease-out}
 #invite.hide{display:none}#invite span{font-weight:600}#invite .btn{margin:0}
@@ -158,6 +160,7 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
   <div id="effects"></div>
   <div id="stage">
     <canvas id="c"></canvas>
+    <button id="stopBtn" class="hide" aria-label="Dur">DUR</button>
     <div id="menu" class="ov">
       <h1>Zombi Labirenti</h1>
       <p id="tagline"></p>
@@ -486,7 +489,7 @@ const SAGA = {
         f3: [['maya', 'Son sokak. Örnek kabı neredeyse doldu.'], ['marcus', 'Barikatın başında biri var. Üniforması yırtık ama yeleği hâlâ üstünde.'], ['hero', 'O yelek… Emre. Çocukluk arkadaşım. O gece barikatı benim için açan oydu.'], ['hero', '"Git Kaan, ben buradayım" dedi. Arkamdan sürüyü tek başına durdurdu.'], ['boss', 'Kim… var orada… Barikat… kapalı… kimse… geçmeyecek…'], ['maya', 'Seni tanımıyor, Kaan. Artık yalnızca emri hatırlıyor.'], ['hero', 'O zaman bu sefer ben onu durduracağım. Sözüm olsun, Emre.'], ['marcus', 'Silahı al, defalarca vurman gerekecek. Kuzeyde hastanenin ışıkları yanıyor; sonra oraya.']],
         out: [['hero', 'Emre yere çöktü. Yeleğinin cebinde bir fotoğraf: ikimiz, on yaşında, bu sokakta.'], ['marcus', 'Onu sen öldürmedin, Kaan. Salgın öldürdü. Sen sadece uyuttun.'], ['maya', 'İlk örnek tamam. Ama tek başına işe yaramaz; doku kayıtları lazım.'], ['marcus', 'Kayıtlar nerede?'], ['maya', 'Hastanenin bodrumunda… Orada çalışmıştım.'], ['hero', 'Bunu ilk defa söylüyorsun, Maya.']] },
       { in: [['radio', 'Hastaneye hoş geldiniz. Kayıtlar bodrumda; Maya yerini bilir.'], ['marcus', 'Bu ses bizi nereden tanıyor?'], ['maya', 'Bilmiyorum. Ama haklı: arşiv en alt katta.'], ['hero', 'Koridorlar yatak dolu. Hastalar… hâlâ hareket ediyor.'], ['maya', 'Onlar artık hasta değil. Örnekleri al, durma.']],
-        f2: [['hero', 'Bu yatağın etiketinde senin imzan var, Maya.'], ['maya', 'Deney gönüllüleriydi. Hepsi kâğıt imzaladı.'], ['marcus', 'Gönüllü… Burada kimse gönüllü gibi durmuyor.'], ['marcus', 'Sessiz olun… Koridorun sonunda bir şey tıkırdıyor.'], ['maya', 'Bu bir Çıngıraklı. Enfeksiyon gözlerini yemiş; kör ama kulakları çok iyi duyuyor.'], ['maya', 'Çıngırak sesini duyunca DURUN! Kıpırdarsanız bizden beş kat hızlı koşar. Durursanız o da durur.'], ['marcus', 'Silahı alırsan yine üstüne gelir ama bu sefer yanına gelince canı yanar. Üç kez vurursan ölür. Yine de sen durursan o da durur.'], ['hero', 'Anlaşıldı. Çıngırak çalarken taş kesileceğim.']],
+        f2: [['hero', 'Bu yatağın etiketinde senin imzan var, Maya.'], ['maya', 'Deney gönüllüleriydi. Hepsi kâğıt imzaladı.'], ['marcus', 'Gönüllü… Burada kimse gönüllü gibi durmuyor.'], ['marcus', 'Sessiz olun… Koridorun sonunda bir şey tıkırdıyor.'], ['maya', 'Bu bir Kakırdayan. Enfeksiyon gözlerini yemiş; kör ama kulakları çok iyi duyuyor.'], ['maya', 'Çıngırak sesini duyunca DURUN! Kıpırdarsanız bizden beş kat hızlı koşar. Durursanız o da durur.'], ['marcus', 'Silahı alırsan yine üstüne gelir ama bu sefer yanına gelince canı yanar. Üç kez vurursan ölür. Yine de sen durursan o da durur.'], ['hero', 'Anlaşıldı. Çıngırak çalarken taş kesileceğim.']],
         f3: [['marcus', 'Bodrum kapısı açık. Biri bizden önce gelmiş.'], ['maya', 'Ya da hiç kapanmamış.'], ['hero', 'Bu koridoru hatırlıyorum. Annem son haftasını burada, 214 numaralı odada geçirdi.'], ['maya', 'Doktoru kimdi?'], ['hero', 'Başhekim Selim Bey. Her gece nöbetten sonra annemin başında beklerdi. "Onu bırakmayacağım" demişti.'], ['hero', 'Annem öldüğü sabah elimi tutup ağladı. O günden beri buraya adım atmadım.'], ['boss', 'Hastalarım… yataklarına… dönsün… Kimse… taburcu… olmayacak…'], ['maya', 'Hâlâ hastalarını çağırıyor! Belli aralıklarla yenisi yataktan kalkıyor.'], ['marcus', 'Onun çağırdıkları zayıf, tek atışta düşerler. Ama asıl hedef Başhekim.'], ['hero', 'Bu sefer ben sizi bırakmayacağım, hocam.']],
         out: [['hero', 'Cebinden annemin hasta bilekliği çıktı. Bunca yıl saklamış.'], ['maya', 'Kurtaramadığı hastayı hiç unutmamış.'], ['hero', 'Ben de unutmadım hocam. Teşekkür ederim.'], ['maya', 'Kayıtları buldum. Dozu biri değiştirmiş; formül benim ama sayılar değil.'], ['marcus', 'Kim değiştirdi?'], ['maya', 'Kaydın devamı garın emanet dolabında. Kaan, oraya paket götürmüştün.'], ['hero', 'O gece… evet. Tren kalkmadan 14 numaralı dolaba bıraktım.']] },
       { in: [['hero', 'Burası benim rotamdı. Her gece 02.10 treni, her gece aynı dolap.'], ['radio', 'Son tren 02.14\'te kalktı. Kapılar o an açıldı.'], ['marcus', '02.14… Salgının başladığı dakika.'], ['maya', 'Tren şehir dışına çıkamadı. Vagonlar hâlâ perondaysa örnekler orada.'], ['hero', 'Ben alırım. Siz arkamı kollayın.']],
@@ -1301,7 +1304,7 @@ class Hero extends Mover {
   constructor(home) { super(home, 3.8); }
   reset() { super.reset(); this.want = [0, 0]; this.face = [-1, 0]; }
   speed(g) { return this.base * (1 + 0.03 * (g.level - 1)) * (g.powers.active('shoe') ? 1.25 : 1); }
-  halt() { this.want = [0, 0]; this.dx = this.dy = 0; } // dur: bu karede kalır (Çıngıraklı duymaz)
+  halt() { this.want = [0, 0]; this.dx = this.dy = 0; } // dur: bu karede kalır (Kakırdayan duymaz)
   turn(d) {
     this.want = d;
     if (d[0] === -this.dx && d[1] === -this.dy) this.reverse();
@@ -1482,7 +1485,7 @@ class Clicker extends Zombie { // Hastane 2. kat: kör, kulakları keskin. Çın
     if (!remote) {
       g.snd.shot(); g.shake = 0.3; g.fx.burst(this.px, this.py, '#ff3b3b', 26, 160);
       g.addScore(hp > 0 ? 300 : 1500, this.px, this.py - 30); if (hp <= 0) g.points(5);
-      g.fx.text(this.px, this.py - 44, hp > 0 ? 'Çıngıraklı ' + hp + '/' + this.max : 'Çıngıraklı öldü!');
+      g.fx.text(this.px, this.py - 44, hp > 0 ? 'Kakırdayan ' + hp + '/' + this.max : 'Kakırdayan öldü!');
     }
     if (!guest) this.hp = hp;
     if (guest || hp > 0) { this.reset(); this.wait = 2; return; }
@@ -1818,7 +1821,7 @@ class Rules { // oyunun bütün kuralları tek ekranda; değerler oyunun kendi t
       + sec('Güçlendirmeler (haritada kısa süre durur)', Object.keys(POWERS).map(k => '<b>' + POWERS[k].label + '</b>' + (POWERS[k].time ? ': ' + POWERS[k].time + ' sn' : ': yakındaki beyinleri anında çeker')))
       + sec('Karakterler', Object.keys(PERKS).map(k => '<b>' + k.charAt(0).toUpperCase() + k.slice(1) + '</b>: ' + PERKS[k].text))
       + sec('Zombi modu', ['Roller ters döner: sen zombisin. Amacın farklı: labirentte kaçışan sivilleri yakalayıp ısırmak. Hepsini enfekte edince kat biter (sivil başına 300 skor).', 'Avcılar seni kovalar; taze kalp alınca onlar korkar ve sen onları kovalarsın. Beyinler yalnızca ek skor verir.', 'Sivil sayısı kat ve tur ilerledikçe artar (en fazla 8).'])
-      + sec('Boss', ['Her mekânın son katında bir boss çıkar: ' + BOSSES.map(b => b.name).join(', ') + '. Zombi modunda ' + HUNTER_BOSS.name + ' gelir.', 'Boss normal zombiden iri ve dayanıklıdır; yalnızca silahlıyken (zombi modunda kalple) vurulur. Mekân ve tur zorlaştıkça canı ve hızı artar (ilk boss 3 vuruş).', 'Boss yaşarken haritaya 8 saniyede bir yeni silah düşer. Boss yenilmeden kat bitmez.', 'Zombi sayısı: boss katlarında en fazla 4, diğer katlarda en fazla 6.', BOSSES[1].name + ' 25 saniyede bir kafesten yeni hasta çağırır; çağrılanlar tek atışta yok olur.', 'Boss yenince büyük skor ve +10 market puanı.', 'Hastane 2. katında yalnızca kör Çıngıraklı vardır: 5-20 saniyede bir çıngırak çalar. O sırada hareket edersen senden 5 kat hızlı kovalar; durursan (Boşluk tuşu ya da ekrana kısa dokunuş) o da durur. Silahın varken yine kovalar ama yanına gelince canı yanar; 3 vuruşta ölür.'])
+      + sec('Boss', ['Her mekânın son katında bir boss çıkar: ' + BOSSES.map(b => b.name).join(', ') + '. Zombi modunda ' + HUNTER_BOSS.name + ' gelir.', 'Boss normal zombiden iri ve dayanıklıdır; yalnızca silahlıyken (zombi modunda kalple) vurulur. Mekân ve tur zorlaştıkça canı ve hızı artar (ilk boss 3 vuruş).', 'Boss yaşarken haritaya 8 saniyede bir yeni silah düşer. Boss yenilmeden kat bitmez.', 'Zombi sayısı: boss katlarında en fazla 4, diğer katlarda en fazla 6.', BOSSES[1].name + ' 25 saniyede bir kafesten yeni hasta çağırır; çağrılanlar tek atışta yok olur.', 'Boss yenince büyük skor ve +10 market puanı.', 'Hastane 2. katında yalnızca kör Kakırdayan vardır: 5-20 saniyede bir çıngırak çalar. O sırada hareket edersen senden 5 kat hızlı kovalar; durursan (Boşluk tuşu ya da ekrana kısa dokunuş) o da durur. Silahın varken yine kovalar ama yanına gelince canı yanar; 3 vuruşta ölür.'])
       + sec('Market puanı', ['Google ile giriş yaptıysan zombi vurmak ya da sivil ısırmak +2, kat bitirmek +5, boss yenmek +10, birlikte oynarken vurmak +2 bonus puan verir.', 'Puanların, oyun süren ve insan modunda yendiğin boss\'lar hesabında saklanır; her cihazda aynıdır.'])
       + sec('Market ve kıyafetler', ['Her katta labirentte bir <b>MARKET</b> binası var: kapısından girince oyun durur ve market açılır. Ana menüden de açılabilir.'].concat(shop, ['Giyilen kıyafet zombi ısırığını belli bir ihtimalle engeller; her engellemede yıpranır. Dayanıklılığı biterse yarı fiyatına tamir edilir.', 'Kıyafet, silah ve kalp süresini de uzatır.']))
       + sec('Birlikte oyna', ['Aynı labirentte en fazla 4 kişi aynı zombilere karşı oynar; isimler karakterlerin üstünde görünür.', 'Birlikte oynarken de her mekânın son katında boss çıkar; herkes aynı boss\'a vurur, son vuruşu yapan büyük puanı alır, boss yenilince herkesin hesabına işlenir.', 'Birlikte oynarken hikâye sahneleri, reklamlar, güçlendirmeler, siviller ve Market binası yoktur.']);
@@ -2334,6 +2337,8 @@ class Game {
     if (this.state === 'ready') this.banner(ctx, this.place.name + ' · Kat ' + this.floorNo + '/' + FLOORS, this.goalText());
     else if (this.state === 'pause') this.banner(ctx, 'Duraklatıldı', 'Devam için P ya da ☰ Menü');
     else if (this.state === 'clear') this.banner(ctx, 'Seviye tamam!', this.bonus ? '+1 can kazandın' : '');
+    const stop = ['play', 'ready', 'pause'].includes(this.state) && this.zombies.some(z => z.clicker); // Kakırdayan katında altta DUR tuşu
+    if (stop !== this.stopShown) { this.stopShown = stop; $('#stopBtn').classList.toggle('hide', !stop); }
     $('#score').textContent = this.score; $('#best').textContent = this.best; $('#level').textContent = this.place.name + ' · Kat ' + this.floorNo + '/' + FLOORS;
     if (this.shownLives !== this.lives) { this.shownLives = this.lives; let h = ''; for (let i = 0; i < 3; i++) h += i < this.lives ? HEART : HEART_EMPTY; $('#lives').innerHTML = h; }
   }
@@ -2370,7 +2375,7 @@ class Game {
   civSkin(n) { const k = this.cskin || (this.cskin = {}); return k[n] || (k[n] = this.art.tint(n, '#efe3c6', 0.38)); } // zombi modundaki siviller
   goalText() {
     const b = this.boss ? ' · BOSS: ' + this.boss.kind.name + ' (' + (this.zmode ? 'kalple' : 'silahla') + ' ' + this.boss.max + ' kez vur)' : '';
-    const c = this.zombies.some(z => z.clicker) ? ' · DİKKAT: Çıngırak çalınca DUR (Boşluk tuşu / ekrana dokun)' : '';
+    const c = this.zombies.some(z => z.clicker) ? ' · DİKKAT: Çıngırak çalınca DUR (alttaki DUR tuşu / Boşluk)' : '';
     return (this.civs ? 'Görev: kaçışan ' + this.civs.length + ' sivili ısır' : 'Görev: ' + this.place.task + ' — beyinleri topla') + b + c;
   }
   zombified(n) { return this.zskin[n] || (this.zskin[n] = this.art.tint(n, '#7bd84e', 0.45)); } // seçilen karakterin zombi hâli
@@ -2538,6 +2543,7 @@ class Game {
     $('#pmFriends').addEventListener('click', () => this.panel.show(true));
     $('#pmQuit').addEventListener('click', () => this.home());
     $('#home').addEventListener('click', () => this.home());
+    $('#stopBtn').addEventListener('pointerdown', e => { e.preventDefault(); if (this.state === 'play') this.hero.halt(); });
     $('#sound').addEventListener('click', () => { this.snd.unlock(); this.snd.toggle(); this.syncSound(); });
     addEventListener('keydown', e => {
       if (e.target.tagName === 'INPUT' && e.key !== 'Enter') return; // ad yazarken oyun tuşlarını yok say
