@@ -13,7 +13,8 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if signed()
         && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name', 'key', 'best', 'level', 'updated'])
+        && request.resource.data.keys().hasOnly(['name', 'key', 'tags', 'best', 'level', 'updated'])
+        && (!('tags' in request.resource.data) || (request.resource.data.tags is list && request.resource.data.tags.size() <= 40))
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 12
         && request.resource.data.key is string && request.resource.data.key.size() <= 24

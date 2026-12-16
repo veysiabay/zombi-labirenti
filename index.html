@@ -33,6 +33,7 @@ body{background:#050c09 radial-gradient(120% 80% at 50% 0%,#1b4a30 0%,#0b1d14 45
 #name{font:500 16px Fredoka,system-ui,sans-serif;padding:10px 14px;border-radius:12px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#e9fff0;text-align:center;width:220px}
 #name:focus,#findName:focus{outline:none;border-color:#ffcf3f}
 #friends{z-index:11}
+#pmLink,#fmineLink{width:min(90vw,420px);font-size:13px}
 #story{cursor:pointer}
 .story{display:flex;flex-direction:column;gap:14px;max-width:600px;text-align:left}
 #storyTitle{margin:0;color:#7cff6b;letter-spacing:.1em;font-size:13px;text-transform:uppercase}
@@ -134,7 +135,7 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
     <div class="stat"><small>Skor</small><b id="score">0</b></div>
     <div id="mid"><div id="lives"></div><span class="chip"><b id="level"></b> · Rekor <b id="best">0</b></span></div>
     <button class="ib" id="sound" aria-label="Ses"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="wave" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>
-    <button class="ib" id="pauseBtn" aria-label="Duraklat"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button>
+    <button class="ib" id="pauseBtn" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
   </header>
   <div id="podium"></div>
   <div id="effects"></div>
@@ -159,6 +160,8 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
       <ul class="board" id="found"></ul>
       <ul class="board" id="flist"></ul>
       <p id="fmsg" class="hint"></p>
+      <button id="fmine" class="btn ghost">Arkadaşlık linkimi paylaş</button>
+      <input id="fmineLink" class="hide" readonly aria-label="Arkadaşlık bağlantın">
       <button id="fshare" class="btn ghost hide">Bağlantıyla paylaş</button>
       <button id="fclose" class="btn ghost">Kapat</button>
     </div>
@@ -173,6 +176,16 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
       <p id="mapGoal"></p>
       <p id="mapPlace"></p>
       <button id="mapGo" class="btn">Gir</button>
+    </div>
+    <div id="pmenu" class="ov hide">
+      <h2>Menü</h2>
+      <p id="pmInfo" class="hint"></p>
+      <button id="pmResume" class="btn">Devam et</button>
+      <button id="pmDare" class="btn ghost">Meydan okuma linki oluştur</button>
+      <button id="pmFriends" class="btn ghost hide">Arkadaşıma oyun içinden gönder</button>
+      <input id="pmLink" class="hide" readonly aria-label="Meydan okuma bağlantısı">
+      <p id="pmMsg" class="hint"></p>
+      <button id="pmQuit" class="btn ghost">Oyundan çık (ana menü)</button>
     </div>
     <div id="offer" class="ov hide">
       <h2>Canın bitti!</h2>
@@ -197,6 +210,7 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
       <button id="dare" class="btn ghost">Arkadaşına meydan oku</button>
       <input id="dareLink" class="hide" readonly aria-label="Meydan okuma bağlantısı">
       <p id="dareMsg" class="hint"></p>
+      <button id="home" class="btn ghost">Ana menü</button>
     </div>
   </div>
 </div>
@@ -219,7 +233,7 @@ if (CFG.apiKey) {
         U.onAuthStateChanged(auth, u => {
           this.user = u; this.watch(u);
           (u ? F.getDoc(F.doc(db, 'players', u.uid)).then(d => d.exists() ? d.data() : null) : Promise.resolve(null))
-            .then(p => { this.profile = p; this.emit(); if (u && !p) this.autoClaim(u, 1); }, () => { this.profile = null; this.emit(); });
+            .then(p => { this.profile = p; this.emit(); if (u && !p) this.autoClaim(u, 1); else if (p && !p.tags) this.claim(p.name).catch(() => {}); }, () => { this.profile = null; this.emit(); });
         });
       }
       on(f) { this.subs.push(f); }
@@ -236,12 +250,27 @@ if (CFG.apiKey) {
         const ids = Object.keys(this.friends).filter(id => !this.people[id]);
         return Promise.all(ids.map(id => F.getDoc(F.doc(db, 'players', id)).then(d => { if (d.exists()) this.people[id] = d.data(); }, () => {}))).then(() => this.emit('social'));
       }
-      search(text) { // ada göre baştan eşleşen oyuncular (en fazla 10)
-        const q = text.trim().toLocaleLowerCase('tr');
-        if (q.length < 2) return Promise.resolve([]);
-        return F.getDocs(F.query(F.collection(db, 'players'), F.where('key', '>=', q), F.where('key', '<=', q + '\uf8ff'), F.limit(10)))
-          .then(r => r.docs.filter(d => d.id !== this.user.uid).map(d => Object.assign({ uid: d.id }, d.data())));
+      static fold(t) { // "Göktuğ Işık" -> "goktug isik": Türkçe harf ve büyük/küçük farkı aramayı bozmasın
+        const m = { 'ç': 'c', 'ğ': 'g', 'ı': 'i', 'ö': 'o', 'ş': 's', 'ü': 'u', 'â': 'a', 'î': 'i', 'û': 'u' };
+        return String(t).toLocaleLowerCase('tr').replace(/[çğıöşüâîû]/g, c => m[c]).replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
       }
+      static tags(name) { // adın ve her kelimesinin 2+ harfli başları: "umut t" -> um, umu, umut, umut t
+        const f = Cloud.fold(name), out = [];
+        [f].concat(f.split(' ')).forEach(w => { for (let i = 2; i <= w.length; i++) if (out.indexOf(w.slice(0, i)) < 0) out.push(w.slice(0, i)); });
+        return out.slice(0, 40);
+      }
+      search(text) { // en fazla 10 oyuncu; eski kayıtlar için ad başı araması da birleştirilir
+        const q = Cloud.fold(text), raw = text.trim().toLocaleLowerCase('tr'), col = F.collection(db, 'players');
+        if (q.length < 2) return Promise.resolve([]);
+        const a = F.getDocs(F.query(col, F.where('tags', 'array-contains', q), F.limit(10)));
+        const b = F.getDocs(F.query(col, F.where('key', '>=', raw), F.where('key', '<=', raw + '\uf8ff'), F.limit(10)));
+        return Promise.all([a, b.catch(() => ({ docs: [] }))]).then(rs => {
+          const seen = {}, list = [];
+          rs.forEach(r => r.docs.forEach(d => { if (d.id !== this.user.uid && !seen[d.id]) { seen[d.id] = 1; list.push(Object.assign({ uid: d.id }, d.data())); } }));
+          return list.slice(0, 10);
+        });
+      }
+      byId(uid) { return F.getDoc(F.doc(db, 'players', uid)).then(d => d.exists() ? Object.assign({ uid }, d.data()) : null); }
       link(fid, mine, theirs) { // iki tarafın listesi aynı anda yazılır; kurallar sırayı denetler
         const b = F.writeBatch(db), at = F.serverTimestamp(), me = this.user.uid;
         b.set(F.doc(db, 'players', me, 'friends', fid), { state: mine, at }); b.set(F.doc(db, 'players', fid, 'friends', me), { state: theirs, at });
@@ -275,7 +304,7 @@ if (CFG.apiKey) {
         const uid = this.user.uid, key = name.toLocaleLowerCase('tr'), old = this.profile, b = F.writeBatch(db);
         if (!old || old.key !== key) b.set(F.doc(db, 'names', key), { uid });
         if (old && old.key !== key) b.delete(F.doc(db, 'names', old.key));
-        const p = { name, key, best: old ? old.best : 0, level: old ? old.level : 0 };
+        const p = { name, key, tags: Cloud.tags(name), best: old ? old.best : 0, level: old ? old.level : 0 };
         b.set(F.doc(db, 'players', uid), Object.assign({ updated: F.serverTimestamp() }, p));
         return b.commit().then(() => { this.profile = p; this.emit(); });
       }
@@ -514,19 +543,44 @@ class FriendsUI {
     this.g = game; this.found = []; this.timer = 0;
     $('#findName').addEventListener('input', () => { clearTimeout(this.timer); this.timer = setTimeout(() => this.find(), 350); });
     $('#fclose').addEventListener('click', () => this.close());
-    $('#fshare').addEventListener('click', () => this.g.shareLink());
+    $('#fmine').addEventListener('click', () => this.shareMine());
+    $('#fshare').addEventListener('click', () => this.g.state === 'pmenu' ? this.g.shareLink($('#pmLink'), $('#pmMsg')) : this.g.shareLink());
   }
   get open() { return !$('#friends').classList.contains('hide'); }
   show(dare) { // dare: oyun sonunda kime meydan okunacağı seçilir
-    this.dare = dare; this.found = []; $('#findName').value = ''; this.msg('');
+    this.dare = dare; this.found = []; $('#findName').value = ''; this.msg(''); $('#fmineLink').classList.add('hide');
     $('#fshare').classList.toggle('hide', !dare);
     $('#friends').classList.remove('hide'); this.g.cloud.loadPeople(true); this.render();
   }
   close() { $('#friends').classList.add('hide'); }
+  shareMine() { // ?f=uid bağlantısı: açan kişi giriş yapınca otomatik arkadaşlık isteği gider
+    const c = this.g.cloud, url = 'https://veysiabay.github.io/zombi-labirenti/?f=' + c.user.uid, box = $('#fmineLink');
+    box.value = url; box.classList.remove('hide');
+    Duel.share(url, 'Zombi Labirenti\'nde beni arkadaş ekle (' + c.profile.name + '):').then(m => { this.msg(m !== null ? m : 'Bağlantıyı basılı tutup kopyala, arkadaşına gönder.'); if (m === null) { box.focus(); box.select(); } });
+  }
+  static pending() { // bağlantıyla gelen arkadaş daveti; giriş yapılana kadar saklanır
+    const f = new URLSearchParams(location.search).get('f');
+    if (f && /^[A-Za-z0-9]{10,40}$/.test(f)) { Store.set('zombiInvite', f); try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+    return Store.get('zombiInvite') || '';
+  }
+  invite() { // davet bağlantısıyla geldiyse, giriş yapılınca isteği gönder ya da kabul et
+    const c = this.g.cloud, f = FriendsUI.pending();
+    if (!f || !c || !c.user || !c.profile || this.busy) return;
+    Store.set('zombiInvite', '');
+    if (f === c.user.uid) return;
+    this.busy = 1;
+    c.byId(f).then(p => {
+      if (!p) return;
+      const st = c.friends[f], done = t => { this.show(false); this.msg(t); };
+      if (st === 'friend') return done(p.name + ' zaten arkadaşın.');
+      if (st === 'sent') return done(p.name + ' adlı oyuncuya istek zaten gönderildi.');
+      return (st === 'received' ? c.accept(f) : c.request(f)).then(() => done(st === 'received' ? p.name + ' artık arkadaşın.' : p.name + ' adlı oyuncuya arkadaşlık isteği gönderildi.'));
+    }).catch(() => {}).then(() => { this.busy = 0; });
+  }
   msg(t) { $('#fmsg').textContent = t; }
   find() {
     const t = $('#findName').value;
-    this.g.cloud.search(t).then(r => { if ($('#findName').value === t) { this.found = r; this.render(); } }, () => this.msg('Arama yapılamadı, tekrar dene.'));
+    this.g.cloud.search(t).then(r => { if ($('#findName').value !== t) return; this.found = r; this.render(); this.msg(!r.length && t.trim().length >= 2 ? 'Bulunamadı. Arkadaşın oyuna Google ile giriş yapmış olmalı; en kolayı "Arkadaşlık linkimi paylaş".' : ''); }, () => this.msg('Arama yapılamadı, tekrar dene.'));
   }
   act(p, okText) { p.then(() => { if (okText) this.msg(okText); }, () => this.msg('İşlem yapılamadı, tekrar dene.')); }
   row(list, name, info, buttons) {
@@ -1279,7 +1333,7 @@ class Game {
     this.cv = $('#c'); this.ctx = this.cv.getContext('2d'); this.scene = new Scene(this.ctx);
     this.snd = new Sound(); this.fx = new FX(); this.ads = (NATIVE ? new AdMobAds() : new Ads()); this.board = new Board();
     $('#name').value = Store.get('zombiName') || ''; this.renderBoard(); this.renderAccount();
-    const hook = () => { this.cloud = window.ZCloud; this.cloud.on(k => { this.renderAccount(); this.renderInbox(); this.panel.render(); if (k !== 'social') this.refreshBoard(); }); };
+    const hook = () => { this.cloud = window.ZCloud; FriendsUI.pending(); this.cloud.on(k => { this.panel.invite(); this.renderAccount(); this.renderInbox(); this.panel.render(); if (k !== 'social') this.refreshBoard(); }); };
     this.panel = new FriendsUI(this);
     this.story = new Story(this); this.cmap = new CityMap(this);
     if (window.ZCloud) hook(); else addEventListener('zcloud', hook);
@@ -1415,8 +1469,7 @@ class Game {
     res.classList.toggle('hide', !d);
     if (d) res.textContent = (this.score > d.p ? 'Kazandın! ' : this.score === d.p ? 'Berabere! ' : 'Kaybettin. ') + d.n + ': ' + d.p + ' · Sen: ' + this.score;
     $('#dare').textContent = d ? 'Rövanş gönder' : 'Arkadaşına meydan oku'; $('#dareMsg').textContent = ''; $('#dareLink').classList.add('hide');
-    this.board.add(this.player, this.score); this.renderBoard();
-    if (this.cloud) this.cloud.submit(this.score, this.level).then(() => this.refreshBoard(), () => {});
+    this.record();
     $('#final').textContent = this.score;
     $('#newBest').classList.toggle('hide', !this.recorded);
     $('#over').classList.remove('hide');
@@ -1523,15 +1576,36 @@ class Game {
     this.shareLink();
   }
   sendDuel(fid) { return this.cloud.send(fid, this.duelData()); }
-  shareLink() { // bu oyunun tohumu ve skoruyla bağlantı üret, paylaş
+  shareLink(box, msg) { // bu oyunun tohumu ve skoruyla bağlantı üret, paylaş (oyun sonu ya da oyun içi menü)
+    box = box || $('#dareLink'); msg = msg || $('#dareMsg');
     const d = this.duelData(); d.n = this.player;
-    const url = Duel.link(d), box = $('#dareLink');
-    this.panel.close(); $('#dareMsg').textContent = ''; box.classList.add('hide');
+    const url = Duel.link(d);
+    this.panel.close(); msg.textContent = '';
+    box.value = url; box.classList.remove('hide'); // bağlantı her zaman ekranda da görünür
     Duel.share(url, 'Zombi Labirenti\'nde ' + this.score + ' puan yaptım. Aynı labirentlerde beni geçebilir misin?').then(m => {
-      if (m !== null) { $('#dareMsg').textContent = m; return; }
-      box.value = url; box.classList.remove('hide'); box.focus(); box.select(); // kopyalanamadıysa bağlantı seçili hâlde ekranda
-      $('#dareMsg').textContent = 'Bağlantıyı basılı tutup kopyala, arkadaşına gönder.';
+      if (m !== null) { msg.textContent = m; return; }
+      box.focus(); box.select(); // kopyalanamadıysa bağlantı seçili hâlde ekranda
+      msg.textContent = 'Bağlantıyı basılı tutup kopyala, arkadaşına gönder.';
     });
+  }
+  record() { this.board.add(this.player, this.score); this.renderBoard(); if (this.cloud) this.cloud.submit(this.score, this.level).then(() => this.refreshBoard(), () => {}); }
+  openMenu() { // oyun içi menü: oyunu durdurur
+    if (!['play', 'ready', 'pause'].includes(this.state)) return;
+    this.back = this.state === 'pause' ? 'play' : this.state; this.state = 'pmenu';
+    const c = this.cloud;
+    $('#pmInfo').textContent = this.place.name + ' · Kat ' + this.floorNo + '/' + FLOORS + ' · Skor ' + this.score;
+    $('#pmLink').classList.add('hide'); $('#pmMsg').textContent = '';
+    $('#pmFriends').classList.toggle('hide', !(c && c.profile));
+    $('#pmenu').classList.remove('hide');
+  }
+  closeMenu() { if (this.state !== 'pmenu') return; this.panel.close(); $('#pmenu').classList.add('hide'); this.state = this.back; }
+  home() { // oyundan çık: skoru kaydet, ana menüye dön
+    if (this.state !== 'over' && this.score > 0) this.record();
+    ['#pmenu', '#over', '#offer', '#story', '#cmap', '#friends'].forEach(q => $(q).classList.add('hide'));
+    this.story.done = null; this.cmap.done = null;
+    this.state = 'menu'; this.score = 0; this.lives = 3; this.setup();
+    $('#menuBest').textContent = this.best; this.renderDuel(); this.renderPick(); this.renderAccount();
+    $('#menu').classList.remove('hide');
   }
   renderInbox() { // arkadaşlardan gelen meydan okumalar (menüde)
     const box = $('#inbox'), list = this.cloud ? this.cloud.duels : [];
@@ -1613,13 +1687,19 @@ class Game {
     });
     $('#watch').addEventListener('click', () => this.watchAd());
     $('#skip').addEventListener('click', () => this.resume());
-    $('#pauseBtn').addEventListener('click', () => this.togglePause());
+    $('#pauseBtn').addEventListener('click', () => this.state === 'pmenu' ? this.closeMenu() : this.openMenu());
+    $('#pmResume').addEventListener('click', () => this.closeMenu());
+    $('#pmDare').addEventListener('click', () => this.shareLink($('#pmLink'), $('#pmMsg')));
+    $('#pmFriends').addEventListener('click', () => this.panel.show(true));
+    $('#pmQuit').addEventListener('click', () => this.home());
+    $('#home').addEventListener('click', () => this.home());
     $('#sound').addEventListener('click', () => { this.snd.unlock(); this.snd.toggle(); this.syncSound(); });
     addEventListener('keydown', e => {
       if (e.target.tagName === 'INPUT' && e.key !== 'Enter') return; // ad yazarken oyun tuşlarını yok say
       const key = e.key.length === 1 ? e.key.toLowerCase() : e.key, d = KEYS[key];
       if (d) { e.preventDefault(); this.steer(d); }
       else if (key === 'p') this.togglePause();
+      else if (key === 'Escape') { if (this.state === 'pmenu') this.closeMenu(); else this.openMenu(); }
       else if ((key === 'Enter' || key === ' ') && this.state === 'story') { e.preventDefault(); this.story.next(); }
       else if ((key === 'Enter' || key === ' ') && this.state === 'map') { e.preventDefault(); this.cmap.go(); }
       else if ((key === 'Enter' || key === ' ') && (this.state === 'menu' || this.state === 'over')) { e.preventDefault(); this.start(); }
