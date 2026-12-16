@@ -1160,7 +1160,6 @@ class Maze {
     const f = floor.getContext('2d'), u = top.getContext('2d'), wall = (c, r) => this.isWall(c, r);
     f.fillStyle = Places.pattern(f, atlas, pl.col, 0, S, pl.dim); f.fillRect(0, 0, W, H);
     const front = Places.pattern(f, atlas, pl.col, 1, S, Math.min(0.85, pl.wdim + 0.3)), roof = Places.pattern(u, atlas, pl.col, 1, S, pl.wdim);
-    const edges = new Path2D();
     this.grid.forEach((row, r) => row.forEach((ch, c) => {
       const X = Math.round(c * t), Y = Math.round(r * t), N = Math.round((c + 1) * t) - X, M = Math.round((r + 1) * t) - Y;
       if (ch !== '#') { // zemin gölgesi: üstünde duvar varsa ön yüzün dibinde koyuluk
@@ -1173,15 +1172,8 @@ class Maze {
         const g = f.createLinearGradient(0, Y + M - d, 0, Y + M); g.addColorStop(0, 'rgba(255,255,255,.08)'); g.addColorStop(1, 'rgba(0,0,0,.55)'); f.fillStyle = g; f.fillRect(X, Y + M - d, N, d);
       }
       u.fillStyle = roof; u.fillRect(X, Y - d, N, M);
-      const y0 = Y - d, y1 = Y + M - d;
-      if (!wall(c, r - 1)) { edges.moveTo(X, y0); edges.lineTo(X + N, y0); }
-      if (!wall(c, r + 1)) { edges.moveTo(X, y1); edges.lineTo(X + N, y1); }
-      if (!wall(c - 1, r)) { edges.moveTo(X, y0); edges.lineTo(X, y1); }
-      if (!wall(c + 1, r)) { edges.moveTo(X + N, y0); edges.lineTo(X + N, y1); }
     }));
     this.props(u, pl, t, d);
-    u.lineCap = 'round'; u.strokeStyle = pl.edge; u.shadowColor = pl.edge; u.shadowBlur = 10 * k; u.lineWidth = 1.6 * k; u.stroke(edges); // neon kenar çizgisi mekânın rengiyle
-    u.shadowBlur = 0; u.globalAlpha = 0.5; u.strokeStyle = '#fff'; u.lineWidth = 0.6 * k; u.stroke(edges);
     return [floor, top];
   }
   props(u, pl, t, d) { // tek kalınlıktaki duvar şeritlerini bul, üstlerine mekânın eşyasını koy
@@ -1397,7 +1389,7 @@ class Boss extends Zombie { // iri zombi: zorluğa göre canı ve hızı artar; 
     this.max = this.hp = 3 + k; this.base = 3.3 * Math.min(1.3, 0.9 + 0.05 * k); this.delay = this.wait = 3; this.boss = true; this.callT = 0;
   }
   update(dt, g) { // Başhekim: 25 saniyede bir kafesten hasta çağırır (toplam zombi CAP'i geçmez), çağrılanlar tek atışta yok olur
-    if (this.kind.id === 'bashekim' && !g.powers.active('bolt') && (this.callT += dt) >= 25) {
+    if (this.kind.id === 'bashekim' && !(g.coop.on && !g.coop.host) && !g.powers.active('bolt') && (this.callT += dt) >= 25) {
       this.callT = 0;
       if (g.zombies.length - 1 < Boss.CAP) { const z = new Zombie(g.maze.spawns[0], g.zombies.length, g.level); z.weak = true; z.wait = 0.5; g.zombies.push(z); g.fx.text(this.px, this.py - 44, 'Başhekim hasta çağırdı!'); g.snd.roar(0.8); }
     }
@@ -1410,12 +1402,21 @@ class Boss extends Zombie { // iri zombi: zorluğa göre canı ve hızı artar; 
     return B[id].complete && B[id].naturalWidth ? B[id] : null;
   }
   static tint(im, color, a) { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = im.naturalWidth; c.height = im.naturalHeight; x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = a; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height); return c; }
-  hit(g) { // silahlıyken çarpınca bir can gider; biterse yenilir
-    this.hp--; g.snd.shot(); g.shake = 0.3; g.fx.burst(this.px, this.py, '#ff3b3b', 30, 170);
-    if (this.hp > 0) { g.addScore(300, this.px, this.py - 30); g.fx.text(this.px, this.py - 44, this.kind.name + ' ' + this.hp + '/' + this.max); g.snd.roar(0.6); this.reset(); this.wait = 1.5; this.scared = g.fright > 0; return; }
-    g.addScore(1000 * (1 + g.wave) + 200 * this.max, this.px, this.py - 30); g.points(10); g.snd.level(); g.snd.roar(1.6); if (!g.zmode) g.gear.beat(g.place.i);
+  hit(g, remote) { // silahlıyken çarpınca bir can gider. remote: başka oyuncunun vuruşu (yönetici uygular, puanı vuran alır)
+    const guest = g.coop.on && !g.coop.host, hp = this.hp - 1;
+    if (guest) g.coop.kill(g.zombies.indexOf(this)); // canı yönetici düşürür
+    if (!remote) {
+      g.snd.shot(); g.shake = 0.3; g.fx.burst(this.px, this.py, '#ff3b3b', 30, 170);
+      if (hp > 0) { g.addScore(300, this.px, this.py - 30); g.fx.text(this.px, this.py - 44, this.kind.name + ' ' + hp + '/' + this.max); g.snd.roar(0.6); }
+      else { g.addScore(1000 * (1 + g.wave) + 200 * this.max, this.px, this.py - 30); g.points(10); }
+    }
+    if (guest || hp > 0) { if (!guest) this.hp = hp; this.reset(); this.wait = 1.5; this.scared = g.fright > 0; return; }
+    this.defeat(g);
+  }
+  defeat(g) { // herkeste: yenilme efekti, yenilen boss hesaba işlenir, kat açılır
+    g.snd.level(); g.snd.roar(1.6); if (!g.zmode) g.gear.beat(g.place.i);
     g.fx.text(this.px, this.py - 44, this.kind.name + ' yenildi!'); g.fx.burst(this.px, this.py, '#ffcf3f', 40, 220);
-    g.zombies.splice(g.zombies.indexOf(this), 1); g.boss = null;
+    const i = g.zombies.indexOf(this); if (i >= 0) g.zombies.splice(i, 1); g.boss = null;
   }
   draw(ctx, time, g) {
     const im = Boss.img(this.kind.id);
@@ -1747,7 +1748,7 @@ class Rules { // oyunun bütün kuralları tek ekranda; değerler oyunun kendi t
       + sec('Boss', ['Her mekânın son katında bir boss çıkar: ' + BOSSES.map(b => b.name).join(', ') + '. Zombi modunda ' + HUNTER_BOSS.name + ' gelir.', 'Boss normal zombiden iri ve dayanıklıdır; yalnızca silahlıyken (zombi modunda kalple) vurulur. Mekân ve tur zorlaştıkça canı ve hızı artar (ilk boss 3 vuruş).', 'Boss yaşarken haritaya 8 saniyede bir yeni silah düşer. Boss yenilmeden kat bitmez.', 'Zombi sayısı: boss katlarında en fazla 4, diğer katlarda en fazla 6.', BOSSES[1].name + ' 25 saniyede bir kafesten yeni hasta çağırır; çağrılanlar tek atışta yok olur.', 'Boss yenince büyük skor ve +10 market puanı.'])
       + sec('Market puanı', ['Google ile giriş yaptıysan zombi vurmak ya da sivil ısırmak +2, kat bitirmek +5, boss yenmek +10, birlikte oynarken vurmak +2 bonus puan verir.', 'Puanların, oyun süren ve insan modunda yendiğin boss\'lar hesabında saklanır; her cihazda aynıdır.'])
       + sec('Market ve kıyafetler', ['Her katta labirentte bir <b>MARKET</b> binası var: kapısından girince oyun durur ve market açılır. Ana menüden de açılabilir.'].concat(shop, ['Giyilen kıyafet zombi ısırığını belli bir ihtimalle engeller; her engellemede yıpranır. Dayanıklılığı biterse yarı fiyatına tamir edilir.', 'Kıyafet, silah ve kalp süresini de uzatır.']))
-      + sec('Birlikte oyna', ['Aynı labirentte en fazla 4 kişi aynı zombilere karşı oynar; isimler karakterlerin üstünde görünür.', 'Birlikte oynarken hikâye sahneleri, reklamlar, güçlendirmeler ve Market binası yoktur.']);
+      + sec('Birlikte oyna', ['Aynı labirentte en fazla 4 kişi aynı zombilere karşı oynar; isimler karakterlerin üstünde görünür.', 'Birlikte oynarken de her mekânın son katında boss çıkar; herkes aynı boss\'a vurur, son vuruşu yapan büyük puanı alır, boss yenilince herkesin hesabına işlenir.', 'Birlikte oynarken hikâye sahneleri, reklamlar, güçlendirmeler, siviller ve Market binası yoktur.']);
     $('#rules').classList.remove('hide');
   }
 }
@@ -1922,7 +1923,7 @@ class Coop {
     if (g.state !== 'play') g.zombies.forEach(z => z.update(dt, g)); // bu cihazdaki oyuncu beklerken de zombiler diğerleri için yürür
     if ((this.zclock -= dt) <= 0) {
       this.zclock = 0.1;
-      const a = g.zombies.map(z => [g.maze.wrap(z.c), z.r, z.tc, z.tr, +z.t.toFixed(2), z.scared ? 1 : 0, z.wait > 0 ? 1 : 0].join(',')).join(';');
+      const a = g.zombies.map(z => [g.maze.wrap(z.c), z.r, z.tc, z.tr, +z.t.toFixed(2), z.scared ? 1 : 0, z.wait > 0 ? 1 : 0, z.boss ? 1 : z.weak ? 2 : 0, z.boss ? z.hp : 0].join(',')).join(';');
       this.rt.D.set(this.ref('z'), { L: g.level, a }).catch(() => {});
     }
   }
@@ -1941,16 +1942,23 @@ class Coop {
   onZombies(v) { // yönetici değilsem zombilerin yerini yöneticiden al
     const g = this.g;
     if (!v || this.host || v.L !== g.level || !g.zombies || typeof v.a !== 'string') return;
-    v.a.split(';').forEach((q, i) => {
-      const z = g.zombies[i], n = q.split(',').map(Number);
-      if (!z || n.length < 7) return;
+    const old = g.zombies.filter(z => !z.boss), out = [], boss = g.boss; let j = 0, seen = false;
+    v.a.split(';').forEach(q => { // listeyi yöneticininkine eşle: boss, çağrılan hastalar dahil
+      const n = q.split(',').map(Number);
+      if (n.length < 7) return;
+      let z;
+      if (n[7] === 1) { if (!(z = boss)) return; seen = true; z.hp = n[8]; }
+      else { z = old[j++] || new Zombie(g.maze.spawns[0], out.length, g.level); z.weak = n[7] === 2; }
       z.c = n[0]; z.r = n[1]; z.tc = n[2]; z.tr = n[3]; z.t = n[4]; z.dx = Math.sign(n[2] - n[0]); z.dy = Math.sign(n[3] - n[1]); z.scared = !!n[5]; z.wait = n[6] ? 1 : 0;
+      out.push(z);
     });
+    g.zombies = out;
+    if (boss && !seen) boss.defeat(g); // boss'u biri yendi
   }
   onKill(v) { // başka oyuncu korkmuş zombiyi vurdu: yönetici onu kafese yollar
     const g = this.g, old = this.kills; this.kills = v;
     if (!old || !this.host || !g.zombies) return;
-    Object.keys(v).forEach(i => { const z = g.zombies[+i]; if (z && v[i] !== old[i]) { z.reset(); z.wait = 2.5; } });
+    Object.keys(v).forEach(i => { const z = g.zombies[+i]; if (!z || v[i] === old[i]) return; if (z.boss) z.hit(g, true); else if (z.weak) g.zombies.splice(+i, 1); else { z.reset(); z.wait = 2.5; } });
   }
   kill(i) { if (this.rt) this.rt.D.set(this.ref('kill/' + i), Date.now()).catch(() => {}); }
   eat(c, r) { const g = this.g; if (this.rt) this.rt.D.set(this.ref('eat/' + g.level + '/' + (r * g.maze.w + g.maze.wrap(c))), this.uid).catch(() => {}); }
@@ -2021,7 +2029,7 @@ class Game {
   loadLevel() {
     this.maze = new Maze(MazeGen.build(this.dims.w, this.dims.h, this.seed + this.level * 7919)); this.fresh = true;
     this.hero = new Hero(this.maze.start);
-    const solo = !(this.coop && this.coop.on), bossFloor = solo && this.floorNo === FLOORS; // boss ve siviller yalnız oynarken
+    const solo = !(this.coop && this.coop.on), bossFloor = this.floorNo === FLOORS; // boss tekli ve çoklu oyunda; siviller yalnız oynarken
     let count = Math.min(bossFloor ? Boss.CAP : 6, 2 + Math.floor((this.level - 1) / 5) + (this.maze.w >= 31 ? 1 : 0)); // 2 zombiyle başlar, her 5 bölümde +1, geniş ekranda +1
     if (bossFloor && !this.zmode && this.place.i === 1) count = Math.min(count, 2); // Başhekim gerisini kendisi çağırır
     this.zombies = Array.from({ length: count }, (_, i) => new Zombie(this.maze.spawns[i % this.maze.spawns.length], i, this.level));
@@ -2124,7 +2132,7 @@ class Game {
       if (z.wait > 0 || Math.hypot(z.x - this.hero.x, z.y - this.hero.y) > 0.7) continue;
       if (!z.scared && (this.powers.active('ghost') || this.powers.active('bolt'))) continue; // görünmez ya da donmuşken zarar yok
       if (z.scared && z.boss) { z.hit(this); continue; }
-      if (z.scared && z.weak) { this.addScore(200, z.px, z.py - 10); this.points(2); this.snd.shot(); this.fx.burst(z.px, z.py, '#7cff6b', 24, 150); this.zombies.splice(this.zombies.indexOf(z), 1); continue; } // Başhekim'in hastası: tek atışta yok olur
+      if (z.scared && z.weak) { if (this.coop.on && !this.coop.host) this.coop.kill(this.zombies.indexOf(z)); this.addScore(200, z.px, z.py - 10); this.points(2); this.snd.shot(); this.fx.burst(z.px, z.py, '#7cff6b', 24, 150); this.zombies.splice(this.zombies.indexOf(z), 1); continue; } // Başhekim'in hastası: tek atışta yok olur
       if (z.scared) {
         this.addScore(200 << this.combo, z.px, z.py - 10); this.combo++;
         this.points(2 + (this.coop.on && this.coop.cast.length ? 2 : 0)); // birlikte oynarken takım bonusu
