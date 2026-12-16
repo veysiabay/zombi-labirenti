@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="google-adsense-account" content="ca-pub-8397537204121017">
+<!-- AdSense (Android uygulamasına kopyalanırken sync.js bu satırı çıkarır). data-adbreak-test: onay gelene kadar test reklamları -->
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8397537204121017" data-adbreak-test="on" crossorigin="anonymous"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#06100c">
 <title>Zombi Labirenti</title>
@@ -1189,12 +1191,14 @@ class Ads {
     window.adBreak = window.adConfig = function (o) { window.adsbygoogle.push(o); };
     this.live = !!ADS_CLIENT;
     if (!this.live) return;
-    const sc = document.createElement('script');
-    sc.async = true; sc.crossOrigin = 'anonymous';
-    sc.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + ADS_CLIENT;
-    if (ADS_TEST) sc.setAttribute('data-adbreak-test', 'on');
-    sc.onerror = () => { this.live = false; }; // engelleyici varsa test reklamına düş
-    document.head.appendChild(sc);
+    let sc = document.querySelector('script[src*="adsbygoogle.js"]'); // sayfanın başındaki AdSense etiketi
+    if (!sc) {
+      sc = document.createElement('script'); sc.async = true; sc.crossOrigin = 'anonymous';
+      sc.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + ADS_CLIENT;
+      if (ADS_TEST) sc.setAttribute('data-adbreak-test', 'on');
+      document.head.appendChild(sc);
+    }
+    sc.addEventListener('error', () => { this.live = false; }); // engelleyici varsa test reklamına düş
     window.adConfig({ preloadAdBreaks: 'on', sound: 'on' });
   }
   once(f) { let d = false; return v => { if (!d) { d = true; f(v); } }; }
