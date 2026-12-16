@@ -1421,7 +1421,7 @@ class Gear { // market cüzdanı: Google hesabına bağlı, sunucuda (Firestore 
     if (!this.d || !this.srv) return;
     this.d.min += dt / 60;
     if (!this.newDay && this.srv.dayAt && Date.now() - this.srv.dayAt.toMillis() > 12 * 36e5) { this.newDay = true; this.d.days = this.srv.days + 1; }
-    if ((this.tick += dt) > 60) { this.tick = 0; this.flush(); }
+    if ((this.tick += dt) > 30) { this.tick = 0; this.flush(); }
   }
   flush() { // biriken puan/süreyi sunucuya yaz (kuralların izin verdiği kadar; kalanı sonra)
     const d = this.d, s = this.srv;
@@ -1801,11 +1801,11 @@ class Game {
         this.fx.text(this.hero.px, this.hero.py - 22, this.gear.d.own[armor.id] ? 'Zırh korudu!' : 'Zırh kırıldı!');
         return;
       }
-      this.lives--; this.state = 'dying'; this.timer = 1.4; this.shake = 0.45;
+      this.lives--; this.state = 'dying'; this.timer = 1.4; this.shake = 0.45; this.gear.flush(); // can gidince puanları kaydet
       this.snd.die(); this.vibrate(250); this.fx.burst(this.hero.px, this.hero.py, '#ff3b3b', 26, 120);
       return;
     }
-    if (!this.maze.dots) { this.points(5); this.state = 'clear'; this.timer = 1.8; this.snd.level(); this.bonus = this.lives < 3; if (this.bonus) this.lives++; } // kayıp can varsa bölüm sonunda geri ver
+    if (!this.maze.dots) { this.points(5); this.gear.flush(); this.state = 'clear'; this.timer = 1.8; this.snd.level(); this.bonus = this.lives < 3; if (this.bonus) this.lives++; } // kayıp can varsa bölüm sonunda geri ver
   }
   update(dt) {
     this.fx.update(dt);
