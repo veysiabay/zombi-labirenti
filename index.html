@@ -233,7 +233,7 @@ if (CFG.apiKey) {
         U.onAuthStateChanged(auth, u => {
           this.user = u; this.watch(u);
           (u ? F.getDoc(F.doc(db, 'players', u.uid)).then(d => d.exists() ? d.data() : null) : Promise.resolve(null))
-            .then(p => { this.profile = p; this.emit(); if (u && !p) this.autoClaim(u, 1); else if (p && !p.tags) this.claim(p.name).catch(() => {}); }, () => { this.profile = null; this.emit(); });
+            .then(p => { this.profile = p; this.emit(); if (u && !p && !this.claiming) { this.claiming = 1; this.autoClaim(u, 1).then(() => { this.claiming = 0; }, () => { this.claiming = 0; }); } else if (p && !p.tags) this.claim(p.name).catch(() => {}); }, () => { this.profile = null; this.emit(); });
         });
       }
       on(f) { this.subs.push(f); }
@@ -256,15 +256,16 @@ if (CFG.apiKey) {
       }
       static tags(name) { // adın ve her kelimesinin 2+ harfli başları: "umut t" -> um, umu, umut, umut t
         const f = Cloud.fold(name), out = [];
-        [f].concat(f.split(' ')).forEach(w => { for (let i = 2; i <= w.length; i++) if (out.indexOf(w.slice(0, i)) < 0) out.push(w.slice(0, i)); });
+        [f].concat(f.split(' ')).forEach(w => { for (let i = 2; i <= w.length; i++) { const t = w.slice(0, i); if (t[t.length - 1] !== ' ' && out.indexOf(t) < 0) out.push(t); } });
         return out.slice(0, 40);
       }
       search(text) { // en fazla 10 oyuncu; eski kayıtlar için ad başı araması da birleştirilir
-        const q = Cloud.fold(text), raw = text.trim().toLocaleLowerCase('tr'), col = F.collection(db, 'players');
+        const q = Cloud.fold(text), col = F.collection(db, 'players');
         if (q.length < 2) return Promise.resolve([]);
         const a = F.getDocs(F.query(col, F.where('tags', 'array-contains', q), F.limit(10)));
-        const b = F.getDocs(F.query(col, F.where('key', '>=', raw), F.where('key', '<=', raw + '\uf8ff'), F.limit(10)));
-        return Promise.all([a, b.catch(() => ({ docs: [] }))]).then(rs => {
+        const b = F.getDocs(F.query(col, F.orderBy('updated', 'desc'), F.limit(300))) // eski kayıtlar (tags yok) için son oyuncular arasında yerelde ara
+          .then(r => ({ docs: r.docs.filter(d => (' ' + Cloud.fold(d.data().name)).indexOf(' ' + q) >= 0 || Cloud.fold(d.data().name).indexOf(q) === 0) }));
+        return Promise.all([a.catch(() => ({ docs: [] })), b.catch(() => ({ docs: [] }))]).then(rs => {
           const seen = {}, list = [];
           rs.forEach(r => r.docs.forEach(d => { if (d.id !== this.user.uid && !seen[d.id]) { seen[d.id] = 1; list.push(Object.assign({ uid: d.id }, d.data())); } }));
           return list.slice(0, 10);
