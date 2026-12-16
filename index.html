@@ -31,7 +31,15 @@ body{background:#050c09 radial-gradient(120% 80% at 50% 0%,#1b4a30 0%,#0b1d14 45
 .rank b{color:#ffcf3f}
 .r1 i{background:#ffcf3f}.r2 i{background:#cfd6de}
 #name{font:500 16px Fredoka,system-ui,sans-serif;padding:10px 14px;border-radius:12px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#e9fff0;text-align:center;width:220px}
-#name:focus{outline:none;border-color:#ffcf3f}
+#name:focus,#findName:focus{outline:none;border-color:#ffcf3f}
+#friends{z-index:11}
+#friends .board{max-width:400px}
+#friends .board li{align-items:center}
+#findName{font:500 16px Fredoka,system-ui,sans-serif;padding:8px 14px;border-radius:12px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#e9fff0;width:260px;max-width:90%}
+.board li .sm{padding:3px 10px;font-size:13px}
+.board li small{opacity:.6}
+.board .sec{background:none!important;opacity:.6;font-size:13px;padding-top:8px}
+.badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:99px;background:#ff4d6d;color:#fff;font-size:12px}
 #dareLink{font:400 13px system-ui,sans-serif;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,207,63,.5);background:rgba(0,0,0,.4);color:#ffe9a6;width:90%;max-width:520px;-webkit-user-select:text;user-select:text}
 .board{list-style:none;padding:0;margin:0;width:100%;max-width:280px;font-size:15px;text-align:left}
 .board li{display:flex;gap:8px;padding:4px 10px;border-radius:8px}
@@ -110,11 +118,21 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
       <div class="pick" id="pick"></div>
       <div class="mode" id="mode"><button class="sm" data-m="0">İnsan</button><button class="sm" data-m="1">Zombi</button></div>
       <div id="duel" class="duel hide"></div>
+      <div id="inbox" class="duel hide"></div>
       <button id="play" class="btn">Başla</button>
       <input id="name" maxlength="12" placeholder="Oyuncu adın" aria-label="Oyuncu adı" autocomplete="off">
       <div id="acct" class="acct"></div>
       <p>Rekor: <b id="menuBest">0</b></p>
       <p class="hint">Ok tuşları / WASD · Mobilde ekranı kaydır · <a href="https://veysiabay.github.io/gizlilik.html" target="_blank" rel="noopener" style="color:inherit">Gizlilik</a></p>
+    </div>
+    <div id="friends" class="ov hide">
+      <h2>Arkadaşlar</h2>
+      <input id="findName" maxlength="12" placeholder="Oyuncu ara (en az 2 harf)" aria-label="Oyuncu ara" autocomplete="off">
+      <ul class="board" id="found"></ul>
+      <ul class="board" id="flist"></ul>
+      <p id="fmsg" class="hint"></p>
+      <button id="fshare" class="btn ghost hide">Bağlantıyla paylaş</button>
+      <button id="fclose" class="btn ghost">Kapat</button>
     </div>
     <div id="offer" class="ov hide">
       <h2>Canın bitti!</h2>
@@ -156,16 +174,50 @@ if (CFG.apiKey) {
     const app = A.initializeApp(CFG), auth = U.getAuth(app), db = F.getFirestore(app);
     class Cloud {
       constructor() {
-        this.user = null; this.profile = null; this.subs = [];
+        this.user = null; this.profile = null; this.subs = []; this.friends = {}; this.people = {}; this.duels = []; this.stop = [];
         this.native = NATIVE ? window.Capacitor.Plugins.FirebaseAuthentication : null; // Android Google girişi eklentisi
         U.onAuthStateChanged(auth, u => {
-          this.user = u;
+          this.user = u; this.watch(u);
           (u ? F.getDoc(F.doc(db, 'players', u.uid)).then(d => d.exists() ? d.data() : null) : Promise.resolve(null))
             .then(p => { this.profile = p; this.emit(); if (u && !p) this.autoClaim(u, 1); }, () => { this.profile = null; this.emit(); });
         });
       }
       on(f) { this.subs.push(f); }
-      emit() { this.subs.forEach(f => f()); }
+      emit(kind) { this.subs.forEach(f => f(kind)); }
+      watch(u) { // giriş yapınca arkadaş listesini ve gelen meydan okumaları canlı izler
+        this.stop.forEach(f => f()); this.stop = []; this.friends = {}; this.duels = [];
+        if (!u) return;
+        const mine = n => F.collection(db, 'players', u.uid, n), off = () => {};
+        this.stop.push(F.onSnapshot(mine('friends'), q => { this.friends = {}; q.forEach(d => { this.friends[d.id] = d.data().state; }); this.loadPeople(); }, off));
+        this.stop.push(F.onSnapshot(F.query(mine('duels'), F.orderBy('at', 'desc'), F.limit(20)), q => { this.duels = q.docs.map(d => Object.assign({ id: d.id }, d.data())); this.emit('social'); }, off));
+      }
+      loadPeople(fresh) { // arkadaşların güncel adı ve rekoru
+        if (fresh) this.people = {};
+        const ids = Object.keys(this.friends).filter(id => !this.people[id]);
+        return Promise.all(ids.map(id => F.getDoc(F.doc(db, 'players', id)).then(d => { if (d.exists()) this.people[id] = d.data(); }, () => {}))).then(() => this.emit('social'));
+      }
+      search(text) { // ada göre baştan eşleşen oyuncular (en fazla 10)
+        const q = text.trim().toLocaleLowerCase('tr');
+        if (q.length < 2) return Promise.resolve([]);
+        return F.getDocs(F.query(F.collection(db, 'players'), F.where('key', '>=', q), F.where('key', '<=', q + '\uf8ff'), F.limit(10)))
+          .then(r => r.docs.filter(d => d.id !== this.user.uid).map(d => Object.assign({ uid: d.id }, d.data())));
+      }
+      link(fid, mine, theirs) { // iki tarafın listesi aynı anda yazılır; kurallar sırayı denetler
+        const b = F.writeBatch(db), at = F.serverTimestamp(), me = this.user.uid;
+        b.set(F.doc(db, 'players', me, 'friends', fid), { state: mine, at }); b.set(F.doc(db, 'players', fid, 'friends', me), { state: theirs, at });
+        return b.commit();
+      }
+      request(fid) { return this.link(fid, 'sent', 'received'); }
+      accept(fid) { return this.link(fid, 'friend', 'friend'); }
+      unfriend(fid) { // reddet, geri al ya da arkadaşlıktan çıkar
+        const b = F.writeBatch(db), me = this.user.uid;
+        b.delete(F.doc(db, 'players', me, 'friends', fid)); b.delete(F.doc(db, 'players', fid, 'friends', me));
+        return b.commit();
+      }
+      send(fid, d) { // arkadaşın meydan okuma kutusuna aynı labirent ve skor
+        return F.addDoc(F.collection(db, 'players', fid, 'duels'), { from: this.user.uid, n: this.profile.name, s: d.s, w: d.w, h: d.h, z: d.z, p: d.p, l: d.l, at: F.serverTimestamp() });
+      }
+      drop(id) { return F.deleteDoc(F.doc(db, 'players', this.user.uid, 'duels', id)).catch(() => {}); }
       signIn() {
         if (!this.native) return U.signInWithPopup(auth, new U.GoogleAuthProvider());
         // Android uygulaması: Google hesabı telefonun kendi ekranıyla seçilir, kimlik Firebase'e aktarılır
@@ -273,6 +325,57 @@ class Scene {
     ctx.fillStyle = '#b8ffcc';
     this.motes.forEach(m => { ctx.globalAlpha = 0.15 + 0.15 * Math.sin(time * 1.5 + m.x * 20); ctx.fillRect(m.x * W + Math.sin(time * 0.5 + m.y * 9) * 10 * dpr, ((m.y - time * m.v) % 1 + 1) % 1 * H, m.s * dpr, m.s * dpr); });
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  }
+}
+
+// Arkadaşlar paneli: oyuncu arama, istek, kabul ve (oyun sonunda) arkadaşa meydan okuma
+class FriendsUI {
+  constructor(game) {
+    this.g = game; this.found = []; this.timer = 0;
+    $('#findName').addEventListener('input', () => { clearTimeout(this.timer); this.timer = setTimeout(() => this.find(), 350); });
+    $('#fclose').addEventListener('click', () => this.close());
+    $('#fshare').addEventListener('click', () => this.g.shareLink());
+  }
+  get open() { return !$('#friends').classList.contains('hide'); }
+  show(dare) { // dare: oyun sonunda kime meydan okunacağı seçilir
+    this.dare = dare; this.found = []; $('#findName').value = ''; this.msg('');
+    $('#fshare').classList.toggle('hide', !dare);
+    $('#friends').classList.remove('hide'); this.g.cloud.loadPeople(true); this.render();
+  }
+  close() { $('#friends').classList.add('hide'); }
+  msg(t) { $('#fmsg').textContent = t; }
+  find() {
+    const t = $('#findName').value;
+    this.g.cloud.search(t).then(r => { if ($('#findName').value === t) { this.found = r; this.render(); } }, () => this.msg('Arama yapılamadı, tekrar dene.'));
+  }
+  act(p, okText) { p.then(() => { if (okText) this.msg(okText); }, () => this.msg('İşlem yapılamadı, tekrar dene.')); }
+  row(list, name, info, buttons) {
+    const li = document.createElement('li'), n = document.createElement('span'), i = document.createElement('small');
+    n.textContent = name; i.textContent = info; li.append(n, i);
+    buttons.forEach(([txt, fn]) => { const b = document.createElement('button'); b.className = 'sm'; b.textContent = txt; b.addEventListener('click', fn); li.appendChild(b); });
+    list.appendChild(li);
+  }
+  head(list, txt) { const li = document.createElement('li'); li.className = 'sec'; li.textContent = txt; list.appendChild(li); }
+  render() {
+    if (!this.open) return;
+    const c = this.g.cloud, fr = c.friends, found = $('#found'), list = $('#flist');
+    found.textContent = ''; list.textContent = '';
+    if (this.found.length) this.head(found, 'Arama sonuçları');
+    this.found.forEach(p => {
+      const st = fr[p.uid], info = 'rekor ' + p.best;
+      if (st === 'friend') this.row(found, p.name, info + ' · arkadaşın', []);
+      else if (st === 'sent') this.row(found, p.name, info + ' · istek gönderildi', []);
+      else if (st === 'received') this.row(found, p.name, info, [['Kabul et', () => this.act(c.accept(p.uid), p.name + ' artık arkadaşın.')]]);
+      else this.row(found, p.name, info, [['Ekle', () => this.act(c.request(p.uid), p.name + ' adlı oyuncuya istek gönderildi.')]]);
+    });
+    const ids = Object.keys(fr), who = id => c.people[id] || { name: '…', best: 0 };
+    const group = (st, title, btns) => { const g = ids.filter(id => fr[id] === st); if (g.length) this.head(list, title); g.forEach(id => this.row(list, who(id).name, 'rekor ' + who(id).best, btns(id))); };
+    group('received', 'Arkadaşlık istekleri', id => [['Kabul et', () => this.act(c.accept(id), who(id).name + ' artık arkadaşın.')], ['Reddet', () => this.act(c.unfriend(id))]]);
+    group('friend', this.dare ? 'Kime meydan okuyorsun?' : 'Arkadaşların', id => this.dare
+      ? [['Meydan oku', () => this.act(this.g.sendDuel(id), who(id).name + ' meydan okumanı aldı.')]]
+      : [['Çıkar', () => this.act(c.unfriend(id))]]);
+    group('sent', 'Gönderilen istekler', id => [['Geri al', () => this.act(c.unfriend(id))]]);
+    if (!ids.length && !this.found.length) this.head(list, 'Henüz arkadaşın yok. Yukarıdan adıyla ara ve ekle.');
   }
 }
 
@@ -906,7 +1009,8 @@ class Game {
     this.cv = $('#c'); this.ctx = this.cv.getContext('2d'); this.scene = new Scene(this.ctx);
     this.snd = new Sound(); this.fx = new FX(); this.ads = (NATIVE ? new AdMobAds() : new Ads()); this.board = new Board();
     $('#name').value = Store.get('zombiName') || ''; this.renderBoard(); this.renderAccount();
-    const hook = () => { this.cloud = window.ZCloud; this.cloud.on(() => { this.renderAccount(); this.refreshBoard(); }); };
+    const hook = () => { this.cloud = window.ZCloud; this.cloud.on(k => { this.renderAccount(); this.renderInbox(); this.panel.render(); if (k !== 'social') this.refreshBoard(); }); };
+    this.panel = new FriendsUI(this);
     if (window.ZCloud) hook(); else addEventListener('zcloud', hook);
     this.best = +Store.get('zombiBest') || 0;
     this.score = 0; this.lives = 3; this.state = 'menu'; this.shake = 0;
@@ -1122,15 +1226,38 @@ class Game {
     b.addEventListener('click', () => { this.duel = null; try { history.replaceState(null, '', location.pathname); } catch (e) {} this.renderDuel(); this.setup(); });
     box.append(p, b);
   }
-  dare() { // bu oyunun tohumu ve skoruyla bağlantı üret, paylaş
-    const d = { s: this.seed, w: this.dims.w, h: this.dims.h, z: this.zmode ? 1 : 0, p: this.score, l: this.level, n: this.player };
+  duelData() { return { s: this.seed, w: this.dims.w, h: this.dims.h, z: this.zmode ? 1 : 0, p: this.score, l: this.level }; }
+  dare() { // girişliyse arkadaş seçtir (rövanşta doğrudan o arkadaşa), değilse bağlantı paylaş
+    const c = this.cloud, d = this.duel;
+    $('#dareMsg').textContent = ''; $('#dareLink').classList.add('hide');
+    if (c && c.profile && d && d.from && c.friends[d.from] === 'friend')
+      return this.sendDuel(d.from).then(() => { $('#dareMsg').textContent = d.n + ' rövanşını aldı.'; }, () => { $('#dareMsg').textContent = 'Gönderilemedi, tekrar dene.'; });
+    if (c && c.profile) return this.panel.show(true);
+    this.shareLink();
+  }
+  sendDuel(fid) { return this.cloud.send(fid, this.duelData()); }
+  shareLink() { // bu oyunun tohumu ve skoruyla bağlantı üret, paylaş
+    const d = this.duelData(); d.n = this.player;
     const url = Duel.link(d), box = $('#dareLink');
-    $('#dareMsg').textContent = ''; box.classList.add('hide');
+    this.panel.close(); $('#dareMsg').textContent = ''; box.classList.add('hide');
     Duel.share(url, 'Zombi Labirenti\'nde ' + this.score + ' puan yaptım. Aynı labirentlerde beni geçebilir misin?').then(m => {
       if (m !== null) { $('#dareMsg').textContent = m; return; }
       box.value = url; box.classList.remove('hide'); box.focus(); box.select(); // kopyalanamadıysa bağlantı seçili hâlde ekranda
       $('#dareMsg').textContent = 'Bağlantıyı basılı tutup kopyala, arkadaşına gönder.';
     });
+  }
+  renderInbox() { // arkadaşlardan gelen meydan okumalar (menüde)
+    const box = $('#inbox'), list = this.cloud ? this.cloud.duels : [];
+    box.classList.toggle('hide', !list.length); box.textContent = '';
+    list.slice(0, 3).forEach(d => {
+      const row = document.createElement('div'), t = document.createElement('span'), play = document.createElement('button'), no = document.createElement('button');
+      t.textContent = d.n + ': ' + d.p + ' puan (' + (d.z ? 'zombi' : 'insan') + ') ';
+      play.className = no.className = 'sm'; play.textContent = 'Oyna'; no.textContent = 'Sil';
+      play.addEventListener('click', () => { this.duel = { s: d.s, w: d.w, h: d.h, z: d.z, p: d.p, l: d.l, n: d.n, from: d.from }; this.cloud.drop(d.id); this.renderDuel(); this.setup(); });
+      no.addEventListener('click', () => this.cloud.drop(d.id));
+      row.append(t, play, no); box.appendChild(row);
+    });
+    if (list.length > 3) { const m = document.createElement('small'); m.textContent = '+' + (list.length - 3) + ' meydan okuma daha'; box.appendChild(m); }
   }
   renderBoard() { // ilk 2 sürekli üstte; oyun sonunda ilk 10 (adlar her zaman düz metin olarak yazılır)
     const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
@@ -1160,7 +1287,12 @@ class Game {
       box.append(row, el('small', '', 'Giriş yapmadan da oynayabilirsin; ortak sıralamaya girmek için giriş yap. Adın Google hesabından otomatik alınır (ör. Ayşe K.), istersen değiştirebilirsin. E-postan sıralamada gösterilmez.'));
     } else {
       const save = () => { const n = $('#name').value.trim(); if (n.length < 2 || n.length > 12) { err.textContent = 'Ad 2-12 karakter olmalı.'; return; } c.claim(n).catch(fail); };
-      if (c.profile) { $('#name').value = c.profile.name; row.append(el('span', '', 'Giriş: ' + c.profile.name + ' · En iyi ' + c.profile.best)); }
+      if (c.profile) {
+        $('#name').value = c.profile.name; row.append(el('span', '', 'Giriş: ' + c.profile.name + ' · En iyi ' + c.profile.best));
+        const fb = btn('Arkadaşlar', '', () => this.panel.show(false)), wait = Object.keys(c.friends).filter(id => c.friends[id] === 'received').length;
+        if (wait) fb.appendChild(el('span', 'badge', wait)); // bekleyen istek sayısı
+        row.append(fb);
+      }
       else row.append(el('span', '', 'Hesabın hazırlanıyor…'));
       row.append(btn(c.profile ? 'Adı değiştir' : 'Adı kaydet', '', save), btn('Çıkış', '', () => c.signOut()));
       box.append(row);

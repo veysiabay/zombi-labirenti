@@ -1,12 +1,17 @@
 rules_version = '2';
 // Zombi Labirenti: herkes sıralamayı okur, her oyuncu yalnızca kendi kaydını yazar.
+// Arkadaş listesi ve gelen meydan okumalar yalnızca sahibine görünür.
 service cloud.firestore {
   match /databases/{db}/documents {
+
+    function signed() { return request.auth != null; }
+    function player(uid) { return /databases/$(db)/documents/players/$(uid); }
+    function friendDoc(owner, other) { return /databases/$(db)/documents/players/$(owner)/friends/$(other); }
 
     // Oyuncu kaydı: belge kimliği = Google hesabının uid'i
     match /players/{uid} {
       allow read: if true;
-      allow create, update: if request.auth != null
+      allow create, update: if signed()
         && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['name', 'key', 'best', 'level', 'updated'])
         && request.resource.data.name is string
@@ -19,16 +24,56 @@ service cloud.firestore {
         && (resource == null || request.resource.data.best >= resource.data.best)     // rekor düşürülemez
         && request.resource.data.updated == request.time;
       allow delete: if false;
+
+      // Arkadaşlık: players/{uid}/friends/{fid} = { state: sent | received | friend, at }
+      // İstek ve kabul iki tarafa aynı anda (tek toplu yazma) yazılır; getAfter karşı tarafın belgesini denetler.
+      match /friends/{fid} {
+        allow read: if signed() && request.auth.uid == uid;
+        allow delete: if signed() && (request.auth.uid == uid || request.auth.uid == fid);
+        allow create: if signed() && uid != fid
+          && request.resource.data.keys().hasOnly(['state', 'at'])
+          && request.resource.data.at == request.time
+          && exists(player(uid)) && exists(player(fid))
+          && ((request.auth.uid == uid && request.resource.data.state == 'sent'
+                && getAfter(friendDoc(fid, uid)).data.state == 'received')
+           || (request.auth.uid == fid && request.resource.data.state == 'received'
+                && getAfter(friendDoc(fid, uid)).data.state == 'sent'));
+        allow update: if signed()
+          && request.resource.data.keys().hasOnly(['state', 'at'])
+          && request.resource.data.at == request.time
+          && request.resource.data.state == 'friend'
+          && ((request.auth.uid == uid && resource.data.state == 'received')
+           || (request.auth.uid == fid && resource.data.state == 'sent'))
+          && getAfter(friendDoc(fid, uid)).data.state == 'friend';
+      }
+
+      // Gelen meydan okumalar: yalnızca arkadaşlar yazabilir, yalnızca sahibi okur/siler
+      match /duels/{id} {
+        allow read, delete: if signed() && request.auth.uid == uid;
+        allow create: if signed()
+          && request.resource.data.from == request.auth.uid
+          && get(friendDoc(uid, request.auth.uid)).data.state == 'friend'
+          && request.resource.data.keys().hasOnly(['from', 'n', 's', 'w', 'h', 'z', 'p', 'l', 'at'])
+          && request.resource.data.n == get(player(request.auth.uid)).data.name
+          && request.resource.data.s is int && request.resource.data.s >= 0
+          && request.resource.data.w is int && request.resource.data.w >= 15 && request.resource.data.w <= 99
+          && request.resource.data.h == 17
+          && request.resource.data.z in [0, 1]
+          && request.resource.data.p is int && request.resource.data.p >= 0
+          && request.resource.data.l is int && request.resource.data.l >= 1
+          && request.resource.data.at == request.time;
+        allow update: if false;
+      }
     }
 
     // Benzersiz ad rezervasyonu: names/{küçük harf ad} -> { uid }
     match /names/{key} {
       allow read: if true;
-      allow create: if request.auth != null
+      allow create: if signed()
         && request.resource.data.keys().hasOnly(['uid'])
         && request.resource.data.uid == request.auth.uid
         && key.size() >= 2 && key.size() <= 24;
-      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow delete: if signed() && resource.data.uid == request.auth.uid;
       allow update: if false;
     }
   }
