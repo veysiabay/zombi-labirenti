@@ -14,24 +14,25 @@
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
 body{background:#050c09 radial-gradient(120% 80% at 50% 0%,#1b4a30 0%,#0b1d14 45%,#040a07 100%);color:#e9fff0;font-family:Fredoka,system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-#app{height:100%;max-width:900px;margin:0 auto;display:flex;flex-direction:column;padding:12px 12px 16px}
-#top{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 14px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+#app{height:100%;position:relative}
+#top{position:absolute;z-index:5;top:8px;left:10px;right:10px;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:flex;align-items:center;gap:10px;pointer-events:none;text-shadow:0 1px 4px rgba(0,0,0,.9)}
 .stat small{display:block;font-size:13px;opacity:.65}
 .stat b{font-size:24px;font-weight:700;line-height:1}
 #score{color:#ffcf3f}
 #mid{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
 #lives{display:flex;gap:4px;height:20px}
 #lives svg{width:22px;height:20px}
-#effects{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px}
-.eff{font-size:13px;padding:3px 10px;border-radius:99px;border:1px solid;background:rgba(255,255,255,.06)}
-#podium{display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap}
-.rank{display:flex;align-items:center;gap:6px;padding:4px 12px 4px 4px;border-radius:99px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);font-size:14px;max-width:48%}
+#effects{position:absolute;z-index:5;pointer-events:none;top:58px;right:10px;right:max(10px,env(safe-area-inset-right));display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.eff{font-size:13px;padding:3px 10px;border-radius:99px;border:1px solid;background:rgba(0,0,0,.45)}
+#podium{position:absolute;z-index:5;pointer-events:none;top:58px;left:10px;left:max(10px,env(safe-area-inset-left));display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.rank{display:flex;align-items:center;gap:6px;padding:4px 12px 4px 4px;border-radius:99px;background:rgba(0,0,0,.4);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font-size:13px;max-width:170px}
 .rank i{font-style:normal;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#2a1a00;flex:none}
 .rank span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rank b{color:#ffcf3f}
 .r1 i{background:#ffcf3f}.r2 i{background:#cfd6de}
 #name{font:500 16px Fredoka,system-ui,sans-serif;padding:10px 14px;border-radius:12px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#e9fff0;text-align:center;width:220px}
 #name:focus{outline:none;border-color:#ffcf3f}
+#dareLink{font:400 13px system-ui,sans-serif;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,207,63,.5);background:rgba(0,0,0,.4);color:#ffe9a6;width:90%;max-width:520px;-webkit-user-select:text;user-select:text}
 .board{list-style:none;padding:0;margin:0;width:100%;max-width:280px;font-size:15px;text-align:left}
 .board li{display:flex;gap:8px;padding:4px 10px;border-radius:8px}
 .board li:nth-child(odd){background:rgba(255,255,255,.05)}
@@ -43,11 +44,11 @@ body{background:#050c09 radial-gradient(120% 80% at 50% 0%,#1b4a30 0%,#0b1d14 45
 .pick button.on{border-color:#ffcf3f;background:rgba(255,207,63,.14)}
 .pick img{height:84px;display:block;margin:0 auto 4px}
 .chip{font-size:13px;padding:2px 10px;border-radius:99px;background:rgba(124,255,107,.14);color:#a9ff9c}
-.ib{width:44px;height:44px;border:0;border-radius:12px;background:rgba(255,255,255,.08);color:#e9fff0;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.ib{width:44px;height:44px;border:0;border-radius:12px;background:rgba(0,0,0,.4);pointer-events:auto;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#e9fff0;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-#stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;margin:12px 0}
-canvas{display:block;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.55),0 0 0 1px rgba(124,255,107,.2)}
-.ov{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;background:rgba(4,10,7,.82);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-radius:18px}
+#stage{position:absolute;top:0;left:0;right:0;bottom:0}
+canvas{display:block}
+.ov{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;background:rgba(4,10,7,.82);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);z-index:10;overflow:auto}
 .hide{display:none!important}
 h1{font-size:48px;line-height:1.05;font-weight:700;color:#fff;text-shadow:0 0 28px rgba(124,255,107,.7)}
 h2{font-size:36px;line-height:1.05}
@@ -71,28 +72,22 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
 #rotate svg{width:84px;height:84px;fill:none;stroke:#ffcf3f;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;animation:tilt 2s ease-in-out infinite}
 @keyframes tilt{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (pointer:coarse) and (orientation:portrait){#rotate{display:flex}}
-/* Telefon/tablet yatay: oyun tüm ekranda, skor/can/ses üstte şeffaf */
+.mode{display:flex;gap:6px;justify-content:center}
+.mode button.on{border-color:#7cff6b;background:rgba(124,255,107,.2);color:#b9ffad}
+.duel{max-width:440px;padding:10px 14px;border-radius:14px;border:1px solid rgba(255,207,63,.5);background:rgba(255,207,63,.1);font-size:15px;display:flex;flex-direction:column;gap:6px;align-items:center}
+#duelRes{font-weight:700;color:#ffcf3f;opacity:1!important}
+/* Telefon/tablet yatay: daha küçük yazı ve düğmeler */
 @media (pointer:coarse) and (orientation:landscape){
-  #app{max-width:none;padding:0;position:relative}
-  #stage{position:absolute;top:0;left:0;right:0;bottom:0;margin:0}
-  canvas{border-radius:0;box-shadow:none}
-  #top,#podium,#effects{position:absolute;z-index:5;pointer-events:none;margin:0}
-  #top{top:6px;left:8px;right:8px;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));padding:0;gap:8px;background:none;border:0;text-shadow:0 1px 4px rgba(0,0,0,.9)}
-  #top .ib{pointer-events:auto;width:36px;height:36px;background:rgba(0,0,0,.3);opacity:.85}
   .stat small{font-size:11px}.stat b{font-size:22px}
-  #top .chip{font-size:12px;background:rgba(0,0,0,.3)}
-  #podium{top:52px;left:8px;left:max(8px,env(safe-area-inset-left));flex-direction:column;align-items:flex-start;gap:4px}
-  .rank{max-width:150px;font-size:12px;background:rgba(0,0,0,.3);border:0;opacity:.85}
-  .rank i{width:20px;height:20px}
-  #effects{top:52px;right:8px;right:max(8px,env(safe-area-inset-right));flex-direction:column;align-items:flex-end}
-  .eff{background:rgba(0,0,0,.35)}
-  .ov{z-index:10;border-radius:0;padding:10px;gap:8px;overflow:auto}
+  #top{top:6px}#top .ib{width:36px;height:36px}
+  #podium,#effects{top:52px}.rank{font-size:12px}.rank i{width:20px;height:20px}
+  .ov{padding:10px;gap:8px}
   h1{font-size:28px}h2{font-size:24px}.big{font-size:36px!important}
-  .ov p{font-size:14px}
+  .ov p,.duel{font-size:14px}
   .pick img{height:52px}.pick button{width:76px;padding:4px}
   .btn{font-size:17px;padding:9px 32px}.ghost{font-size:15px;padding:7px 24px}
   #name{padding:6px 10px;width:180px}
-  #menu h1+p,#menu .hint{display:none}
+  #menu h1+p{display:none}
   .adbox{height:110px}
 }
 </style>
@@ -111,8 +106,10 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
     <canvas id="c"></canvas>
     <div id="menu" class="ov">
       <h1>Zombi Labirenti</h1>
-      <p>Beyinleri topla, zombilerden kaç. Tabancayı alınca av sırası sende!</p>
+      <p id="tagline"></p>
       <div class="pick" id="pick"></div>
+      <div class="mode" id="mode"><button class="sm" data-m="0">İnsan</button><button class="sm" data-m="1">Zombi</button></div>
+      <div id="duel" class="duel hide"></div>
       <button id="play" class="btn">Başla</button>
       <input id="name" maxlength="12" placeholder="Oyuncu adın" aria-label="Oyuncu adı" autocomplete="off">
       <div id="acct" class="acct"></div>
@@ -133,11 +130,15 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
       <button id="adSkip" class="btn ghost">Vazgeç</button>
     </div>
     <div id="over" class="ov hide">
-      <h2>Isırıldın!</h2>
+      <h2 id="overTitle">Isırıldın!</h2>
       <p class="big" id="final">0</p>
       <p id="newBest" class="hide">Yeni rekor!</p>
+      <p id="duelRes" class="hide"></p>
       <ol class="board" id="board"></ol>
       <button id="again" class="btn">Tekrar oyna</button>
+      <button id="dare" class="btn ghost">Arkadaşına meydan oku</button>
+      <input id="dareLink" class="hide" readonly aria-label="Meydan okuma bağlantısı">
+      <p id="dareMsg" class="hint"></p>
     </div>
   </div>
 </div>
@@ -202,83 +203,106 @@ if (CFG.apiKey) {
 </script>
 <script>
 {
-const MAPS = [ // her bölüm sıradaki harita; bitince başa döner
-  [
-    "#####################",
-    "#o........#........o#",
-    "#.##.####.#.####.##.#",
-    "#...................#",
-    "#.##.#.###.###.#.##.#",
-    "#....#.........#....#",
-    "#..#....##-##....#..#",
-    "#.##....#GGG#....##.#",
-    "#.......#####.......#",
-    "#...#.....P.....#...#",
-    "......#.......#......",
-    "###.#.#.#####.#.#.###",
-    "#o.....#.....#.....o#",
-    "#.##.#.#.###.#.#.##.#",
-    "#....#.........#....#",
-    "#.##.#.##.#.##.#.##.#",
-    "#...................#",
-    "#####################",
-  ],
-  [
-    "#####################",
-    "#o...#.........#...o#",
-    "#.#..#.###.###.#..#.#",
-    "#...................#",
-    "###.#...##-##...#.###",
-    "#...#...#GGG#...#...#",
-    "#.#.#...#####...#.#.#",
-    "#.#.......P.......#.#",
-    ".....##.#####.##.....",
-    "#.#.#.............#.#",
-    "#o..#.##.....##.#..o#",
-    "#.##.##.##.##.##.##.#",
-    "#...................#",
-    "#####################",
-  ],
-  [
-    "#####################",
-    "#o.......#.#.......o#",
-    "#.#####.##.##.#####.#",
-    "#.#...#.......#...#.#",
-    "#.#.#.#.##-##.#.#.#.#",
-    "#...#...#GGG#...#...#",
-    "###.###.#####.###.###",
-    "#.........P.........#",
-    "#.#.###.##.##.###.#.#",
-    "..#.#.....#.....#.#..",
-    "#.#.#.###.#.###.#.#.#",
-    "#o.................o#",
-    "#.###.#.#####.#.###.#",
-    "#.....#...#...#.....#",
-    "#####################",
-  ],
-  [
-    "#####################",
-    "#o........#........o#",
-    "#.##.####.#.####.##.#",
-    "#...................#",
-    "#.##.#.#######.#.##.#",
-    "#....#....#....#....#",
-    "####.####...####.####",
-    "#.......##-##.......#",
-    "#.#.#...#GGG#...#.#.#",
-    "#.#.....#####.....#.#",
-    "#.#.###...P...###.#.#",
-    "..........#..........",
-    "###.#.###.#.###.#.###",
-    "#o..#.....#.....#..o#",
-    "#.#...###.#.###...#.#",
-    "#.#.#.####.####.#.#.#",
-    "#...#.....#.....#...#",
-    "#.#####.#.#.#.#####.#",
-    "#...................#",
-    "#####################",
-  ],
-];
+// Tohumlu rastgele sayı: aynı tohum her cihazda aynı labirenti verir (rövanş bunun üstüne kurulu)
+const rng = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+// Ekranın en/boy oranına göre simetrik, çıkmazsız labirent: ekran kenara kadar dolar
+class MazeGen {
+  static size(W, H) { const h = MazeGen.H, w = Math.round((W / H * h - 3) / 4) * 4 + 3; return { w: Math.max(15, Math.min(99, w)), h }; } // orta sütun tek olsun diye w = 4n+3
+  static build(w, h, seed) {
+    for (let k = 0; k < 30; k++) { const m = MazeGen.make(w, h, seed + k * 101); if (m) return m; }
+    return MazeGen.make(w, h, seed, true);
+  }
+  static make(w, h, seed, force) {
+    const R = rng(seed), g = [], cx = (w - 1) / 2, cy = (h - 1) / 2;
+    for (let r = 0; r < h; r++) g.push(new Array(w).fill('#'));
+    const set = (c, r, v) => { g[r][c] = v; g[r][w - 1 - c] = v; }; // sağ yarı sol yarının aynası
+    const open = (c, r) => g[r][c] !== '#';
+    const inside = (c, r) => c >= 1 && c <= w - 2 && r >= 1 && r <= h - 2;
+    const st = [[1, 1]]; set(1, 1, '.'); // 1) sol yarıda rastgele derinlik öncelikli yollar
+    while (st.length) {
+      const [c, r] = st[st.length - 1];
+      const nb = D4.map(([dx, dy]) => [c + 2 * dx, r + 2 * dy, dx, dy]).filter(([x, y]) => x >= 1 && x <= cx && y >= 1 && y <= h - 2 && !open(x, y));
+      if (!nb.length) { st.pop(); continue; }
+      const [x, y, dx, dy] = nb[Math.floor(R() * nb.length)];
+      set(c + dx, r + dy, '.'); set(x, y, '.'); st.push([x, y]);
+    }
+    for (let r = 1; r < h - 1; r += 2) for (let c = 1; c <= cx; c += 2) { // 2) çıkmazları kapat, arada duvar aç: kaçış döngüleri
+      const shut = D4.filter(([dx, dy]) => inside(c + 2 * dx, r + 2 * dy) && !open(c + dx, r + dy));
+      const deg = D4.filter(([dx, dy]) => open(c + dx, r + dy)).length;
+      if (shut.length && (deg <= 1 || R() < 0.12)) { const [dx, dy] = shut[Math.floor(R() * shut.length)]; set(c + dx, r + dy, '.'); }
+    }
+    for (let r = cy - 2; r <= cy + 2; r++) for (let c = cx - 3; c <= cx + 3; c++) g[r][c] = '.'; // 3) ortada kafes ve çevresinde halka
+    ['##-##', '#GGG#', '#####'].forEach((row, i) => row.split('').forEach((ch, j) => { g[cy - 1 + i][cx - 2 + j] = ch; }));
+    g[cy + 2][cx] = 'P';
+    g[cy - 3][0] = g[cy - 3][w - 1] = '.'; // 4) yan tünel ve köşelerde güç
+    [[1, 1], [w - 2, 1], [1, h - 2], [w - 2, h - 2]].forEach(([c, r]) => { g[r][c] = 'o'; });
+    const seen = new Set([cx + ',' + (cy + 2)]), q = [[cx, cy + 2]]; // 5) her kare oyuncunun yerinden ulaşılabilir mi
+    for (let i = 0; i < q.length; i++) for (const [dx, dy] of D4) {
+      const x = (q[i][0] + dx + w) % w, y = q[i][1] + dy, k = x + ',' + y;
+      if (y < 0 || y >= h || seen.has(k) || '#-G'.indexOf(g[y][x]) >= 0) continue;
+      seen.add(k); q.push([x, y]);
+    }
+    const ok = g.every((row, r) => row.every((ch, c) => (ch !== '.' && ch !== 'o') || seen.has(c + ',' + r)));
+    return ok || force ? g.map(row => row.join('')) : null;
+  }
+}
+MazeGen.H = 17;
+
+// Tam ekran arka plan: koyu gradyan, yavaş sürüklenen sis, uçuşan zerreler, kenar kararması
+class Scene {
+  constructor(ctx) {
+    ctx.globalCompositeOperation = 'saturation'; this.sat = ctx.globalCompositeOperation === 'saturation'; ctx.globalCompositeOperation = 'source-over';
+    this.fog = Scene.layer(128, 128, x => Scene.rad(x, 128, 128, 0, [[0, 'rgba(150,255,180,.09)'], [1, 'rgba(0,0,0,0)']]));
+    this.motes = Array.from({ length: 36 }, () => ({ x: Math.random(), y: Math.random(), s: 0.6 + Math.random() * 1.4, v: 0.005 + Math.random() * 0.012 }));
+    this.lines = ctx.createPattern(Scene.layer(2, 3, x => { x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(0, 0, 2, 1); }), 'repeat');
+  }
+  static layer(W, H, paint) { const c = document.createElement('canvas'); c.width = W; c.height = H; paint(c.getContext('2d')); return c; }
+  static rad(x, W, H, r0, stops) { const g = x.createRadialGradient(W / 2, H / 2, r0, W / 2, H / 2, Math.hypot(W, H) / 2); stops.forEach(([o, c]) => g.addColorStop(o, c)); x.fillStyle = g; x.fillRect(0, 0, W, H); }
+  bake(W, H) {
+    const r0 = Math.min(W, H) * 0.3;
+    this.bg = Scene.layer(W, H, x => Scene.rad(x, W, H, 0, [[0, '#123322'], [0.6, '#07140d'], [1, '#020503']]));
+    this.vig = Scene.layer(W, H, x => Scene.rad(x, W, H, r0, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.6)']]));
+    this.zvig = Scene.layer(W, H, x => Scene.rad(x, W, H, r0, [[0, 'rgba(0,0,0,0)'], [0.6, 'rgba(25,0,0,.4)'], [1, 'rgba(80,0,0,.9)']]));
+  }
+  draw(ctx, W, H, time, dpr) {
+    ctx.drawImage(this.bg, 0, 0);
+    ctx.globalCompositeOperation = 'lighter';
+    const S = Math.max(W, H) * 0.7;
+    for (let i = 0; i < 4; i++) { const a = time * 0.04 + i * 1.9; ctx.drawImage(this.fog, W * (0.5 + 0.45 * Math.sin(a)) - S / 2, H * (0.5 + 0.4 * Math.cos(a * 1.3 + i)) - S / 2, S, S); }
+    ctx.fillStyle = '#b8ffcc';
+    this.motes.forEach(m => { ctx.globalAlpha = 0.15 + 0.15 * Math.sin(time * 1.5 + m.x * 20); ctx.fillRect(m.x * W + Math.sin(time * 0.5 + m.y * 9) * 10 * dpr, ((m.y - time * m.v) % 1 + 1) % 1 * H, m.s * dpr, m.s * dpr); });
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  }
+}
+
+// Arkadaşla rövanş: meydan okuma bağlantının içinde taşınır, sunucu gerekmez. Aynı tohum = aynı labirentler
+class Duel {
+  static read() {
+    try {
+      const q = new URLSearchParams(location.search).get('r'); if (!q) return null;
+      const d = JSON.parse(decodeURIComponent(escape(atob(q.replace(/-/g, '+').replace(/_/g, '/')))));
+      const n = v => typeof v === 'number' && isFinite(v) && v >= 0;
+      if (!n(d.s) || !n(d.p) || !n(d.l) || d.h !== MazeGen.H || !(d.w >= 15 && d.w <= 99 && d.w % 4 === 3)) return null;
+      return { s: Math.floor(d.s), w: d.w, h: d.h, z: d.z ? 1 : 0, p: Math.floor(d.p), l: Math.floor(d.l), n: String(d.n || 'Arkadaşın').slice(0, 12) };
+    } catch (e) { return null; }
+  }
+  static link(d) { return 'https://veysiabay.github.io/zombi-labirenti/?r=' + btoa(unescape(encodeURIComponent(JSON.stringify(d)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  static share(url, text) { // telefonun paylaş menüsü; yoksa panoya kopyala. null: kopyalanamadı, bağlantıyı ekranda göster
+    if (navigator.share) return navigator.share({ title: 'Zombi Labirenti', text: text, url: url }).then(() => 'Gönderildi. Arkadaşın oynayınca sonucu kendi ekranında görecek.', e => e && e.name === 'AbortError' ? '' : Duel.copy(text + ' ' + url));
+    return Duel.copy(text + ' ' + url);
+  }
+  static copy(s) {
+    const ok = 'Bağlantı kopyalandı; arkadaşına yapıştırıp gönder.';
+    const legacy = () => { // eski WebView'larda pano API'si yok
+      const t = document.createElement('textarea'); t.value = s; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select(); let done = false; try { done = document.execCommand('copy'); } catch (e) {} document.body.removeChild(t);
+      return done ? ok : null;
+    };
+    return navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(s).then(() => ok, legacy) : Promise.resolve(legacy());
+  }
+}
+
 const T = 24;
 const D4 = [[0,-1],[0,1],[-1,0],[1,0]];
 const KEYS = {ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]};
@@ -444,6 +468,11 @@ class Sprites {
     ctx.fillStyle = '#cfd6de'; ctx.fillRect(-1.5, 5, 3, 1.6);
     ctx.strokeStyle = '#e8eef3'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(0, 6.5); ctx.lineTo(0, 12); ctx.stroke();
   }
+  static heart(ctx) { // zombi modunda tabancanın yerine atan kalp
+    const s = 1 + Math.pow(Math.max(0, Math.sin(Date.now() / 160)), 6) * 0.25; ctx.scale(s, s);
+    ctx.fillStyle = '#ff3b5c'; ctx.beginPath(); ctx.moveTo(0, 7); ctx.bezierCurveTo(-11, -1, -6, -10, 0, -4); ctx.bezierCurveTo(6, -10, 11, -1, 0, 7); ctx.fill();
+    ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.arc(-3.5, -3.5, 1.3, 0, 7); ctx.fill();
+  }
   static gun(ctx) { // sağa bakan tabanca, merkez (0,0)
     ctx.fillStyle = '#cfd6de'; ctx.fillRect(-6, -3.5, 13, 4.5);
     ctx.fillStyle = '#8a96a3'; ctx.fillRect(-6, -3.5, 13, 1.2);
@@ -504,9 +533,8 @@ class Maze {
     cv.width = Math.round(W * k); cv.height = Math.round(H * k);
     const x = cv.getContext('2d');
     x.scale(k, k);
-    const g = x.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, W * 0.75);
-    g.addColorStop(0, '#10281c'); g.addColorStop(1, BG);
-    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.fillStyle = 'rgba(124,255,107,.04)'; // koridor zemini: hafif ışıklı karolar, arkadaki sis görünür
+    this.grid.forEach((row, r) => row.forEach((ch, c) => { if (ch !== '#') x.fillRect(c * T + 1, r * T + 1, T - 2, T - 2); }));
     x.beginPath();
     this.grid.forEach((row, r) => row.forEach((ch, c) => {
       if (ch !== '#') return;
@@ -519,16 +547,17 @@ class Maze {
     x.strokeStyle = color; x.shadowColor = color; x.shadowBlur = 16; x.lineWidth = T * 0.56; x.stroke();
     x.shadowBlur = 0; x.strokeStyle = BG; x.lineWidth = T * 0.56 - 5; x.stroke();
     x.strokeStyle = color; x.globalAlpha = 0.12; x.stroke();
+    x.globalAlpha = 0.35; x.strokeStyle = '#fff'; x.lineWidth = 1.2; x.stroke(); // neon tüpün parlak çekirdeği
     return cv;
   }
-  drawItems(ctx, time, brain) {
+  drawItems(ctx, time, brain, zmode) {
     this.grid.forEach((row, r) => row.forEach((ch, c) => {
       const x = c * T + T / 2, y = r * T + T / 2;
       if (ch === '.') ctx.drawImage(brain, x - 5, y - 5, 10, 10);
       else if (ch === 'o') { // tabanca
         ctx.save(); ctx.translate(x, y); ctx.rotate(-0.25 + Math.sin(time * 3) * 0.15);
         const s = 1 + Math.sin(time * 6) * 0.08; ctx.scale(s, s);
-        ctx.shadowColor = '#ffcf3f'; ctx.shadowBlur = 16; Sprites.gun(ctx);
+        ctx.shadowColor = zmode ? '#ff3b5c' : '#ffcf3f'; ctx.shadowBlur = 16; if (zmode) Sprites.heart(ctx); else Sprites.gun(ctx); // zombi modunda taze kalp
         ctx.restore();
       } else if (ch === '-') {
         ctx.save(); ctx.shadowColor = '#b46bff'; ctx.shadowBlur = 10; ctx.fillStyle = '#d3a6ff';
@@ -622,15 +651,16 @@ class Hero extends Mover {
   }
   draw(ctx, time, g) {
     const dying = g.state === 'dying' ? 1.4 - g.timer : null;
-    if (g.fright > 0 && dying === null) { // silahlıyken altın parıltı
+    const c = g.zmode ? '255,59,92' : '255,207,63'; // zombi kızıl, insan altın parlar
+    if (g.fright > 0 && dying === null) { // güçlüyken parıltı
       const r = T * (1.1 + Math.sin(time * 8) * 0.08), gr = ctx.createRadialGradient(this.px, this.py - T * 0.4, 2, this.px, this.py - T * 0.4, r);
-      gr.addColorStop(0, 'rgba(255,207,63,.55)'); gr.addColorStop(1, 'rgba(255,207,63,0)');
+      gr.addColorStop(0, 'rgba(' + c + ',.55)'); gr.addColorStop(1, 'rgba(' + c + ',0)');
       ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(this.px, this.py - T * 0.4, r, 0, 7); ctx.fill();
     }
-    const fx = dying === null ? null : { alpha: Math.max(0, 1 - dying / 1.4), rot: Math.min(1.4, dying * 2.5) };
+    const fx = dying === null ? { limp: g.zmode } : { alpha: Math.max(0, 1 - dying / 1.4), rot: Math.min(1.4, dying * 2.5), limp: g.zmode };
     ctx.save();
     if (g.powers.active('ghost')) ctx.globalAlpha = 0.35 + Math.sin(time * 9) * 0.12; // görünmez: yarı saydam titreşim
-    this.figure(ctx, g.art.img[g.heroName], g.heroName, time * 13, g.fright > 0 ? 'rgba(255,207,63,.6)' : 'rgba(0,0,0,.45)', fx);
+    this.figure(ctx, g.zmode ? g.zombified(g.heroName) : g.art.img[g.heroName], g.heroName, time * (g.zmode ? 9 : 13), g.fright > 0 ? 'rgba(' + c + ',.6)' : 'rgba(0,0,0,.45)', fx);
     ctx.restore();
   }
 }
@@ -642,14 +672,14 @@ class Zombie extends Mover {
     const slow = g.powers.active('slow') ? 0.5 : 1; // sarı iksir
     if (this.scared) return this.base * 0.55 * slow;
     const lv = g.level === 1 ? 0.7 : 1 + 0.02 * Math.floor((g.level - 1) / 2); // 1. bölüm kolay; her 2 bölümde +%2
-    return this.base * lv * slow * (0.5 + 1.2 * Math.max(0, Math.sin(this.ph))); // adımda atılır, sürükte yavaşlar
+    return this.base * lv * slow * (g.zmode ? 0.88 : 0.5 + 1.2 * Math.max(0, Math.sin(this.ph))); // avcı insan düzgün yürür // adımda atılır, sürükte yavaşlar
   }
   update(dt, g) {
     if (g.powers.active('bolt')) return; // yıldırım: yerinde donar (kafes bekleme süresi de durur)
     const before = Math.sin(this.ph);
     this.ph += dt * (this.scared ? 14 : this.wait > 0 ? 2 : 8.5);
     if (this.wait > 0) { this.wait -= dt; return; }
-    if (before > 0 && Math.sin(this.ph) <= 0 && this.moving) g.fx.burst(this.px, this.py + T * 0.4, 'rgba(170,160,130,.8)', 3, 18); // ayak yere basınca toz
+    if (!g.zmode && before > 0 && Math.sin(this.ph) <= 0 && this.moving) g.fx.burst(this.px, this.py + T * 0.4, 'rgba(170,160,130,.8)', 3, 18); // ayak yere basınca toz
     super.update(dt, g);
   }
   inPen(m) { return this.r > m.door[1] && this.r <= m.door[1] + 1 && Math.abs(this.c - m.door[0]) <= 1; }
@@ -682,9 +712,9 @@ class Zombie extends Mover {
     [this.dx, this.dy] = pick;
   }
   draw(ctx, time, g) {
-    const name = ZOMBIE_ART[this.i % 4], sk = g.skins[name], flash = this.scared && g.fright < 2 && Math.floor(time * 6) % 2;
+    const name = g.zmode ? g.hunters[this.i % g.hunters.length] : ZOMBIE_ART[this.i % 4], sk = g.skins[name], flash = this.scared && g.fright < 2 && Math.floor(time * 6) % 2;
     const img = this.scared ? (flash ? sk.flash : sk.scared) : sk.base;
-    this.figure(ctx, img, name, this.ph, this.scared ? 'rgba(77,125,255,.55)' : g.powers.active('bolt') ? 'rgba(127,212,255,.85)' : g.powers.active('slow') ? 'rgba(255,210,63,.8)' : ZOMBIE_RING[this.i % 4], { shake: this.scared, limp: !this.scared });
+    this.figure(ctx, img, name, this.ph, this.scared ? 'rgba(77,125,255,.55)' : g.powers.active('bolt') ? 'rgba(127,212,255,.85)' : g.powers.active('slow') ? 'rgba(255,210,63,.8)' : g.zmode ? 'rgba(255,159,67,.6)' : ZOMBIE_RING[this.i % 4], { shake: this.scared, limp: !this.scared && !g.zmode });
     if (g.powers.active('bolt')) { // donmuşken üstünde elektrik kıvılcımları
       ctx.save(); ctx.strokeStyle = '#bfeaff'; ctx.lineWidth = 1; ctx.shadowColor = '#7fd4ff'; ctx.shadowBlur = 8;
       for (let k = 0; k < 2; k++) {
@@ -837,7 +867,7 @@ class Powers {
       if (Math.hypot(g.maze.wrap(it.c - h.x + 0.5) - 0.5, it.r - h.y) > 0.6) return true;
       if (it.k === 'magnet') g.magnet(); else this.on[it.k] = POWERS[it.k].time; // topladı
       const x = (it.c + 0.5) * T, y = (it.r + 0.5) * T;
-      g.snd.power(); g.fx.burst(x, y, POWERS[it.k].color, 18, 110); g.fx.text(x, y - 12, POWERS[it.k].label);
+      g.snd.power(); g.fx.burst(x, y, POWERS[it.k].color, 18, 110); g.fx.text(x, y - 12, g.label(it.k));
       return false;
     });
     if (this.active('shoe') && h.moving && (this.trail -= dt) <= 0) { this.trail = 0.07; g.fx.burst(h.px - h.dx * 6, h.py + T * 0.35, '#ff9f43', 1, 12); }
@@ -868,35 +898,39 @@ class Powers {
 
 class Game {
   constructor(art) {
-    this.art = art; this.skins = {};
-    ['brute', 'chaser'].forEach(n => this.skins[n] = { base: art.img[n], scared: art.tint(n, '#4d7dff', 0.55), flash: art.tint(n, '#ffffff', 0.75) });
+    this.art = art; this.skins = {}; this.zskin = {};
+    ['brute', 'chaser', 'hero', 'maya', 'marcus'].forEach(n => this.skins[n] = { base: art.img[n], scared: art.tint(n, '#4d7dff', 0.55), flash: art.tint(n, '#ffffff', 0.75) });
     this.heroName = ART[Store.get('zombiHero')] ? Store.get('zombiHero') : 'hero';
-    this.renderPick();
-    this.cv = $('#c'); this.ctx = this.cv.getContext('2d');
+    this.zpick = Store.get('zombiMode') === '1'; this.duel = Duel.read();
+    this.renderPick(); this.renderDuel();
+    this.cv = $('#c'); this.ctx = this.cv.getContext('2d'); this.scene = new Scene(this.ctx);
     this.snd = new Sound(); this.fx = new FX(); this.ads = (NATIVE ? new AdMobAds() : new Ads()); this.board = new Board();
     $('#name').value = Store.get('zombiName') || ''; this.renderBoard(); this.renderAccount();
     const hook = () => { this.cloud = window.ZCloud; this.cloud.on(() => { this.renderAccount(); this.refreshBoard(); }); };
     if (window.ZCloud) hook(); else addEventListener('zcloud', hook);
     this.best = +Store.get('zombiBest') || 0;
-    this.level = 1; this.score = 0; this.lives = 3; this.state = 'menu'; this.shake = 0;
-    this.loadLevel(); this.bind(); this.fit(); this.syncSound();
+    this.score = 0; this.lives = 3; this.state = 'menu'; this.shake = 0;
+    this.setup(); this.bind(); this.fit(); this.syncSound();
     $('#menuBest').textContent = this.best;
     requestAnimationFrame(t => this.loop(t));
   }
-  fit() {
-    const st = $('#stage'), W = this.maze.w * T, H = this.maze.h * T;
-    const s = Math.min(st.clientWidth / W, st.clientHeight / H) || 1;
-    this.cv.style.width = W * s + 'px'; this.cv.style.height = H * s + 'px';
-    this.k = s * Math.min(3, window.devicePixelRatio || 1); // yüksek DPI ekranlarda net görüntü
-    this.cv.width = Math.round(W * this.k); this.cv.height = Math.round(H * this.k);
+  fit() { // tuval ekranın tamamı; labirent ekrana göre üretildiği için kenara kadar dolar
+    const st = $('#stage'), cw = st.clientWidth || innerWidth, ch = st.clientHeight || innerHeight, dpr = Math.min(3, window.devicePixelRatio || 1);
+    const W = this.maze.w * T, H = this.maze.h * T;
+    let sx = cw / W, sy = ch / H;
+    if (Math.abs(sx / sy - 1) > 0.08) sx = sy = Math.min(sx, sy); // oran çok farklıysa (rövanşta başka ekran) bozmadan ortala
+    this.cv.style.width = cw + 'px'; this.cv.style.height = ch + 'px';
+    this.cv.width = Math.round(cw * dpr); this.cv.height = Math.round(ch * dpr);
+    this.dpr = dpr; this.kx = sx * dpr; this.ky = sy * dpr; this.k = Math.max(this.kx, this.ky);
+    this.ox = (cw - W * sx) / 2 * dpr; this.oy = (ch - H * sy) / 2 * dpr;
     this.brain = Sprites.brain(this.k);
-    this.bakeWalls();
+    this.bakeWalls(); this.scene.bake(this.cv.width, this.cv.height);
   }
   bakeWalls() { this.walls = this.maze.bake(this.k || 1, WALL_COLORS[(this.level - 1) % WALL_COLORS.length]); }
   loadLevel() {
-    this.maze = new Maze(MAPS[(this.level - 1) % MAPS.length]);
+    this.maze = new Maze(MazeGen.build(this.dims.w, this.dims.h, this.seed + this.level * 7919)); this.fresh = true;
     this.hero = new Hero(this.maze.start);
-    const count = Math.min(8, 2 + Math.floor((this.level - 1) / 5)); // 2 zombiyle başlar, her 5 bölümde +1 (en fazla 8)
+    const count = Math.min(8, 2 + Math.floor((this.level - 1) / 5) + (this.maze.w >= 31 ? 1 : 0)); // geniş ekranda +1 zombi // 2 zombiyle başlar, her 5 bölümde +1 (en fazla 8)
     this.zombies = Array.from({ length: count }, (_, i) => new Zombie(this.maze.spawns[i % this.maze.spawns.length], i, this.level));
     this.fright = 0; this.combo = 0; this.powers = new Powers();
     if (this.k) this.fit(); // haritanın boyutu değişebilir
@@ -905,8 +939,8 @@ class Game {
     this.snd.unlock();
     const prof = this.cloud && this.cloud.profile;
     this.player = prof ? prof.name : ($('#name').value.trim() || 'Oyuncu').slice(0, 12); Store.set('zombiName', this.player);
-    this.score = 0; this.lives = 3; this.level = 1;
-    this.loadLevel(); this.ready(); this.landscape();
+    this.score = 0; this.lives = 3;
+    this.setup(); this.ready(); this.landscape();
     $('#menu').classList.add('hide'); $('#over').classList.add('hide');
   }
   landscape() { // dokunmatikte tam ekran + yatay kilit (Android Chrome); desteklenmezse döndürme uyarısı yeter
@@ -958,7 +992,7 @@ class Game {
     if (this.shake > 0) this.shake -= dt;
     if (this.state === 'play') return this.tick(dt);
     if (!['ready', 'dying', 'clear'].includes(this.state) || (this.timer -= dt) > 0) return;
-    if (this.state === 'ready') this.state = 'play';
+    if (this.state === 'ready') { this.state = 'play'; this.fresh = false; }
     else if (this.state === 'clear') { this.state = 'ad'; this.ads.interstitial().then(() => { this.level++; this.loadLevel(); this.ready(); }); } // bölüm arası reklam (sağlayıcı yoksa beklemeden geçer)
     else if (this.lives > 0) this.respawn();
     else this.offer(); // 3 can da bitince reklam teklifi
@@ -988,6 +1022,11 @@ class Game {
   resume() { $('#offer').classList.add('hide'); this.gameOver(); }
   gameOver() {
     this.state = 'over';
+    $('#overTitle').textContent = this.zmode ? 'Vuruldun!' : 'Isırıldın!';
+    const d = this.duel, res = $('#duelRes');
+    res.classList.toggle('hide', !d);
+    if (d) res.textContent = (this.score > d.p ? 'Kazandın! ' : this.score === d.p ? 'Berabere! ' : 'Kaybettin. ') + d.n + ': ' + d.p + ' · Sen: ' + this.score;
+    $('#dare').textContent = d ? 'Rövanş gönder' : 'Arkadaşına meydan oku'; $('#dareMsg').textContent = ''; $('#dareLink').classList.add('hide');
     this.board.add(this.player, this.score); this.renderBoard();
     if (this.cloud) this.cloud.submit(this.score, this.level).then(() => this.refreshBoard(), () => {});
     $('#final').textContent = this.score;
@@ -1007,29 +1046,91 @@ class Game {
   }
   draw(time) {
     const ctx = this.ctx, W = this.maze.w * T, H = this.maze.h * T;
-    ctx.setTransform(this.k, 0, 0, this.k, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    this.scene.draw(ctx, this.cv.width, this.cv.height, time, this.dpr);
+    ctx.setTransform(this.kx, 0, 0, this.ky, this.ox, this.oy);
     if (this.shake > 0) ctx.translate((Math.random() - 0.5) * 8 * this.shake, (Math.random() - 0.5) * 8 * this.shake);
     ctx.globalAlpha = this.state === 'clear' ? 0.55 + 0.45 * Math.abs(Math.cos(time * 9)) : 1;
     ctx.drawImage(this.walls, 0, 0, W, H);
     ctx.globalAlpha = 1;
-    this.maze.drawItems(ctx, time, this.brain);
+    this.maze.drawItems(ctx, time, this.brain, this.zmode);
     this.powers.draw(ctx, time);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     const cast = (this.state === 'dying' ? [] : this.zombies.slice()).concat(this.hero);
     cast.sort((a, b) => a.py - b.py).forEach(e => e.draw(ctx, time, this)); // önde olan üstte çizilir
-    this.fx.draw(ctx);
+    this.fx.draw(ctx); this.light(ctx);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (this.zmode) this.vision(ctx, this.cv.width, this.cv.height, time); else ctx.drawImage(this.scene.vig, 0, 0);
+    ctx.setTransform(this.kx, 0, 0, this.ky, this.ox, this.oy);
     const eff = Object.keys(POWERS).filter(k => this.powers.on[k] > 0);
     const key = eff.map(k => k + Math.ceil(this.powers.on[k])).join();
     if (key !== this.shownFx) { // etkin güçlendirmeler ve kalan süreleri
       this.shownFx = key;
       const box = $('#effects'); box.textContent = '';
-      eff.forEach(k => { const e = document.createElement('span'); e.className = 'eff'; e.style.borderColor = e.style.color = POWERS[k].color; e.textContent = POWERS[k].label + ' · ' + Math.ceil(this.powers.on[k]) + ' sn'; box.appendChild(e); });
+      eff.forEach(k => { const e = document.createElement('span'); e.className = 'eff'; e.style.borderColor = e.style.color = POWERS[k].color; e.textContent = this.label(k) + ' · ' + Math.ceil(this.powers.on[k]) + ' sn'; box.appendChild(e); });
     }
     if (this.state === 'ready') this.banner(ctx, 'Hazır!', 'Seviye ' + this.level);
     else if (this.state === 'pause') this.banner(ctx, 'Duraklatıldı', 'Devam için P veya duraklat düğmesi');
     else if (this.state === 'clear') this.banner(ctx, 'Seviye tamam!', this.bonus ? '+1 can kazandın' : '');
     $('#score').textContent = this.score; $('#best').textContent = this.best; $('#level').textContent = this.level;
     if (this.shownLives !== this.lives) { this.shownLives = this.lives; let h = ''; for (let i = 0; i < 3; i++) h += i < this.lives ? HEART : HEART_EMPTY; $('#lives').innerHTML = h; }
+  }
+  setup() { // rövanşta arkadaşın labirenti ve modu; değilse ekrana göre yeni labirent
+    const d = this.duel;
+    this.seed = d ? d.s : Math.floor(Math.random() * 1e9);
+    this.dims = d ? { w: d.w, h: d.h } : this.screenDims();
+    this.zmode = d ? !!d.z : this.zpick;
+    this.level = 1; this.loadLevel();
+  }
+  screenDims() { const st = $('#stage'); return MazeGen.size(st.clientWidth || innerWidth, st.clientHeight || innerHeight); }
+  onResize() { // menüde ya da bölüm başlamadan ekran değişirse labirenti yeni boyuta göre kur
+    if (this.state === 'menu') return this.setup();
+    if (this.fresh && !this.duel) { this.dims = this.screenDims(); this.loadLevel(); } else this.fit();
+  }
+  label(k) { const s = POWERS[k].label; return this.zmode ? s.replace('Zombiler', 'Avcılar') : s; }
+  zombified(n) { return this.zskin[n] || (this.zskin[n] = this.art.tint(n, '#7bd84e', 0.45)); } // seçilen karakterin zombi hâli
+  get hunters() { return HEROES.map(h => h[0]).filter(n => n !== this.heroName); } // zombi modunda kovalayan insanlar
+  light(ctx) { // oyuncunun çevresinde ışık havuzu
+    const h = this.hero, r = T * 3.2, g = ctx.createRadialGradient(h.px, h.py, 0, h.px, h.py, r);
+    g.addColorStop(0, this.zmode ? 'rgba(140,255,120,.16)' : 'rgba(255,214,140,.16)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(h.px - r, h.py - r, r * 2, r * 2); ctx.globalCompositeOperation = 'source-over';
+  }
+  vision(ctx, W, H, time) { // zombi gözü: dünya soluk yeşil, insanlar ısı izi gibi kızıl parlar, ekran kalp atışıyla nabız atar
+    const sc = this.scene, beat = Math.pow(Math.max(0, Math.sin(time * 4.5)), 6);
+    if (sc.sat) {
+      ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = 'rgba(128,128,128,.8)'; ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#a6ffb4'; ctx.fillRect(0, 0, W, H);
+    } else { ctx.fillStyle = 'rgba(40,120,50,.25)'; ctx.fillRect(0, 0, W, H); }
+    ctx.globalCompositeOperation = 'lighter';
+    if (this.state !== 'dying') this.zombies.forEach(z => {
+      const x = this.ox + z.px * this.kx, y = this.oy + (z.py - T * 0.35) * this.ky, r = T * this.kx * (1.3 + beat * 0.5);
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, z.scared ? 'rgba(90,150,255,.6)' : 'rgba(255,80,40,.6)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    });
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 0.75 + 0.25 * beat; ctx.drawImage(sc.zvig, 0, 0);
+    ctx.globalAlpha = 0.5; ctx.fillStyle = sc.lines; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+  }
+  renderDuel() { // menüde gelen meydan okuma kartı
+    const d = this.duel, box = $('#duel');
+    box.classList.toggle('hide', !d); box.textContent = '';
+    if (!d) return;
+    const p = document.createElement('div'), b = document.createElement('button');
+    p.textContent = d.n + ' sana meydan okudu: ' + d.p + ' puan (seviye ' + d.l + ', ' + (d.z ? 'zombi' : 'insan') + ' modu). Aynı labirentlerde onu geçebilir misin?';
+    b.className = 'sm'; b.textContent = 'Normal oyuna dön';
+    b.addEventListener('click', () => { this.duel = null; try { history.replaceState(null, '', location.pathname); } catch (e) {} this.renderDuel(); this.setup(); });
+    box.append(p, b);
+  }
+  dare() { // bu oyunun tohumu ve skoruyla bağlantı üret, paylaş
+    const d = { s: this.seed, w: this.dims.w, h: this.dims.h, z: this.zmode ? 1 : 0, p: this.score, l: this.level, n: this.player };
+    const url = Duel.link(d), box = $('#dareLink');
+    $('#dareMsg').textContent = ''; box.classList.add('hide');
+    Duel.share(url, 'Zombi Labirenti\'nde ' + this.score + ' puan yaptım. Aynı labirentlerde beni geçebilir misin?').then(m => {
+      if (m !== null) { $('#dareMsg').textContent = m; return; }
+      box.value = url; box.classList.remove('hide'); box.focus(); box.select(); // kopyalanamadıysa bağlantı seçili hâlde ekranda
+      $('#dareMsg').textContent = 'Bağlantıyı basılı tutup kopyala, arkadaşına gönder.';
+    });
   }
   renderBoard() { // ilk 2 sürekli üstte; oyun sonunda ilk 10 (adlar her zaman düz metin olarak yazılır)
     const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
@@ -1067,7 +1168,9 @@ class Game {
     box.append(err);
   }
   renderPick() {
-    $('#pick').innerHTML = HEROES.map(([n, l]) => '<button data-h="' + n + '" class="' + (n === this.heroName ? 'on' : '') + '"><img src="' + ART[n] + '" alt="">' + l + '</button>').join('');
+    $('#pick').innerHTML = HEROES.map(([n, l]) => '<button data-h="' + n + '" class="' + (n === this.heroName ? 'on' : '') + '"><img src="' + (this.zpick ? this.zombified(n).toDataURL() : ART[n]) + '" alt="">' + l + '</button>').join('');
+    Array.prototype.forEach.call($('#mode').querySelectorAll('button'), b => b.classList.toggle('on', b.getAttribute('data-m') === (this.zpick ? '1' : '0')));
+    $('#tagline').textContent = this.zpick ? 'Zombi oldun: beyinleri ye, avcılardan kaç. Kalbi kapınca av sırası sende!' : 'Beyinleri topla, zombilerden kaç. Tabancayı alınca av sırası sende!';
   }
   steer(d) { if (this.state === 'play' || this.state === 'ready') this.hero.turn(d); }
   togglePause() {
@@ -1083,6 +1186,12 @@ class Game {
       this.heroName = b.getAttribute('data-h'); Store.set('zombiHero', this.heroName); this.renderPick();
     });
     $('#again').addEventListener('click', () => this.start());
+    $('#dare').addEventListener('click', () => this.dare());
+    $('#mode').addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      this.zpick = b.getAttribute('data-m') === '1'; Store.set('zombiMode', this.zpick ? '1' : '0'); this.renderPick(); this.setup();
+    });
     $('#watch').addEventListener('click', () => this.watchAd());
     $('#skip').addEventListener('click', () => this.resume());
     $('#pauseBtn').addEventListener('click', () => this.togglePause());
@@ -1106,8 +1215,8 @@ class Game {
       sx = e.touches[0].clientX; sy = e.touches[0].clientY;
     }, { passive: false });
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'play') this.state = 'pause'; });
-    addEventListener('resize', () => { this.fit(); if (this.portrait() && (this.state === 'play' || this.state === 'ready')) this.state = 'pause'; });
-    addEventListener('orientationchange', () => setTimeout(() => this.fit(), 200));
+    addEventListener('resize', () => { this.onResize(); if (this.portrait() && (this.state === 'play' || this.state === 'ready')) this.state = 'pause'; });
+    addEventListener('orientationchange', () => setTimeout(() => this.onResize(), 200));
   }
   loop(t) {
     const dt = Math.min(0.05, (t - (this.last === undefined ? t : this.last)) / 1000);
