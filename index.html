@@ -162,6 +162,7 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
       <div id="duel" class="duel hide"></div>
       <div id="inbox" class="duel hide"></div>
       <button id="play" class="btn">Başla</button>
+      <p id="resume" class="hint hide"></p>
       <button id="coop" class="btn ghost">Birlikte oyna</button>
       <button id="shopBtn" class="btn ghost">Market</button>
       <button id="rulesBtn" class="btn ghost">Kurallar</button>
@@ -1840,13 +1841,15 @@ class Game {
   get floorNo() { return (this.level - 1) % FLOORS + 1; }
   get wave() { return Math.floor((this.level - 1) / (FLOORS * PLACES.length)); }
   enter() { // kat başı: önceki mekânın kapanışı → harita → mekâna giriş → kat sahnesi → hazır
-    const L = this.level, pl = this.place, f = this.floorNo, w = this.wave, saga = SAGA[this.zmode ? 'zombie' : 'human'], S = this.story;
+    const L = this.level, pl = this.place, f = this.floorNo, w = this.wave, saga = SAGA[this.zmode ? 'zombie' : 'human'], S = this.story, res = this.resumed;
+    this.resumed = false;
     const lines = f === 1 ? (w ? (pl.i ? null : saga.again) : saga.places[pl.i].in) : (w ? null : saga.places[pl.i]['f' + f]);
     const scene = () => S.part(w + ':' + pl.i + ':' + f, lines, pl.name + (f > 1 ? ' · Kat ' + f : ''), () => this.ready());
     if (this.coop.on) return this.ready(); // birlikte oynarken sahneler herkesi bekletmesin
     if (f > 1 || this.duel) return scene();
     const map = () => this.cmap.show(pl, scene);
-    if (L === 1) return map();
+    if (!this.coop.on && !this.duel) Store.set(this.resumeKey, L); // bina girişi kaydedilir: sonraki oyun buradan başlar
+    if (L === 1 || res) return map(); // devam edilen oyunda önceki mekânın kapanışı gösterilmez
     const prev = Places.of(L - 1), pw = Math.floor((L - 2) / (FLOORS * PLACES.length));
     S.part(pw + ':' + prev.i + ':out', pw ? null : saga.places[prev.i].out, prev.name + ' · Görev tamam', map);
   }
@@ -1890,7 +1893,7 @@ class Game {
     const prof = this.cloud && this.cloud.profile;
     this.player = prof ? prof.name : ($('#name').value.trim() || 'Oyuncu').slice(0, 12); Store.set('zombiName', this.player);
     this.score = 0; this.lives = 3; this.runPts = 0;
-    this.setup(); this.landscape(); this.enter();
+    this.setup(); this.landscape(); this.resumed = true; this.enter();
     $('#menu').classList.add('hide'); $('#over').classList.add('hide');
   }
   landscape() { // dokunmatikte tam ekran + yatay kilit (Android Chrome); desteklenmezse döndürme uyarısı yeter
@@ -2067,7 +2070,15 @@ class Game {
     this.seed = d ? d.s : Math.floor(Math.random() * 1e9);
     this.dims = d ? { w: d.w, h: d.h } : this.screenDims();
     this.zmode = d ? !!d.z : this.zpick;
-    this.level = 1; this.loadLevel();
+    this.level = d ? 1 : this.resumeAt(); this.loadLevel();
+  }
+  get resumeKey() { return 'zombiPlace' + (this.zpick ? 'Z' : 'H'); } // insan ve zombi modunun ilerlemesi ayrı
+  resumeAt() { const L = +Store.get(this.resumeKey) || 1; return L >= 1 ? L : 1; } // kalınan binanın 1. katı
+  renderResume() { // menüde kalınan yer ve baştan başlama
+    const L = this.resumeAt(), box = $('#resume'); box.classList.toggle('hide', L === 1); if (L === 1) return;
+    const pl = Places.of(L), w = Math.floor((L - 1) / (FLOORS * PLACES.length));
+    box.innerHTML = 'Kaldığın yer: <b>' + pl.name + '</b> (1. kattan)' + (w ? ' · ' + (w + 1) + '. tur' : '') + ' · <a href="#" id="restart" style="color:inherit">Baştan başla</a>';
+    $('#restart').onclick = e => { e.preventDefault(); Store.set(this.resumeKey, '1'); this.renderResume(); this.setup(); };
   }
   screenDims() { const st = $('#stage'); return MazeGen.size(st.clientWidth || innerWidth, st.clientHeight || innerHeight); }
   onResize() { // menüde ya da bölüm başlamadan ekran değişirse labirenti yeni boyuta göre kur
@@ -2212,6 +2223,7 @@ class Game {
     box.append(err);
   }
   renderPick() {
+    this.renderResume();
     $('#pick').innerHTML = HEROES.map(([n, l]) => '<button data-h="' + n + '" class="' + (n === this.heroName ? 'on' : '') + '"><img src="' + (this.zpick ? this.zombified(n).toDataURL() : this.gear && this.gear.worn ? 'img/kiyafet/' + this.gear.worn.id + '-' + n + '.webp' : ART[n]) + '" alt="">' + l + '<small>' + (this.zpick ? PERKS[n].text.replace('silah', 'kalp') : PERKS[n].text) + '</small></button>').join('');
     Array.prototype.forEach.call($('#mode').querySelectorAll('button'), b => b.classList.toggle('on', b.getAttribute('data-m') === (this.zpick ? '1' : '0')));
     $('#tagline').textContent = this.zpick ? 'Zombi oldun: beyinleri ye, avcılardan kaç. Kalbi kapınca av sırası sende!' : 'Beyinleri topla, zombilerden kaç. Tabancayı alınca av sırası sende!';
