@@ -716,8 +716,8 @@ const ZOMBIE_RING = ['rgba(255,59,59,.55)', 'rgba(180,107,255,.55)', 'rgba(255,1
 const HEART = '<svg viewBox="0 0 24 22"><path d="M12 21s-9-6.2-9-12.3C3 5.3 5.4 3 8.3 3c1.6 0 3 .8 3.7 2 .7-1.2 2.1-2 3.7-2C18.6 3 21 5.3 21 8.7 21 14.8 12 21 12 21z" fill="#ff4d6d" stroke="#ff4d6d" stroke-width="1.5"/></svg>';
 const HEART_EMPTY = HEART.replace('fill="#ff4d6d"', 'fill="none"').replace('stroke="#ff4d6d"', 'stroke="rgba(255,255,255,.35)"');
 const NECK = { brute: 0.27, chaser: 0.26 }; // zombilerde kafanın ayrıldığı yükseklik oranı
-const HIP = { hero: 0.53, maya: 0.55, marcus: 0.56, brute: 0.56, chaser: 0.55 }; // bacakların başladığı yükseklik oranı
-const FACE = { hero: -1, maya: 1, marcus: 1, brute: 1, chaser: -1 }; // görselin doğal baktığı yön
+const HIP = { boss: 0.55, hero: 0.53, maya: 0.55, marcus: 0.56, brute: 0.56, chaser: 0.55 }; // bacakların başladığı yükseklik oranı
+const FACE = { boss: 1, hero: -1, maya: 1, marcus: 1, brute: 1, chaser: -1 }; // görselin doğal baktığı yön
 const $ = s => document.querySelector(s);
 
 const ART = {
@@ -997,6 +997,18 @@ class Maze {
       if (d[r * this.w + c] < 1e9) this.dots++; else row[c] = ' ';
     }));
   }
+  drop(h) { // haritada silah/kalp yoksa oyuncudan uzak bir yola bir tane koy
+    if (this.grid.some(row => row.indexOf('o') >= 0)) return;
+    const d = this.dist(this.start[0], this.start[1]), cells = [];
+    for (let r = 1; r < this.h - 1; r++) for (let c = 1; c < this.w - 1; c++) {
+      const t = this.grid[r][c];
+      if ((t === ' ' || t === '.') && d[r * this.w + c] < 1e9 && Math.abs(c - h.c) + Math.abs(r - h.r) > 6 && !(r > this.door[1] - 1 && r <= this.door[1] + 2 && Math.abs(c - this.door[0]) <= 2)) cells.push([c, r]);
+    }
+    if (!cells.length) return;
+    const [c, r] = cells[Math.floor(Math.random() * cells.length)];
+    if (this.grid[r][c] === ' ') this.dots++;
+    this.grid[r][c] = 'o';
+  }
   eat(c, r) {
     const t = this.at(c, r);
     if (t !== '.' && t !== 'o') return null;
@@ -1225,6 +1237,66 @@ class Zombie extends Mover {
       }
       ctx.restore();
     }
+  }
+}
+
+// Mekân sonu boss'ları (Gemini ile çizildi, img/boss): her mekânın son katında; zombi modunda avcı komutanı
+const BOSSES = [{ id: 'polis', name: 'Karantina Polisi' }, { id: 'bashekim', name: 'Başhekim' }, { id: 'kondukter', name: 'Kondüktör' }, { id: 'makinist', name: 'Makinist' }, { id: 'pilot', name: 'Pilot' }, { id: 'kaptan', name: 'Kaptan' }, { id: 'sifir', name: 'Hasta Sıfır' }];
+const HUNTER_BOSS = { id: 'komutan', name: 'Avcı Komutanı' };
+class Boss extends Zombie { // iri zombi: zorluğa göre canı ve hızı artar; yalnızca silahla (zombi modunda kalple) vurulur
+  constructor(g) {
+    super(g.maze.spawns[0], 0, g.level);
+    const k = g.place.i + PLACES.length * g.wave; // zorluk: mekân sırası + kaçıncı tur
+    this.kind = g.zmode ? HUNTER_BOSS : BOSSES[g.place.i];
+    this.max = this.hp = 3 + k; this.base = 3.3 * Math.min(1.3, 0.9 + 0.05 * k); this.delay = this.wait = 3; this.boss = true;
+  }
+  static img(id) { // yüklenene kadar null
+    const B = Boss.cache || (Boss.cache = {});
+    if (!B[id]) { B[id] = new Image(); B[id].src = 'img/boss/' + id + '.webp'; }
+    return B[id].complete && B[id].naturalWidth ? B[id] : null;
+  }
+  static tint(im, color, a) { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = im.naturalWidth; c.height = im.naturalHeight; x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = a; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height); return c; }
+  hit(g) { // silahlıyken çarpınca bir can gider; biterse yenilir
+    this.hp--; g.snd.shot(); g.shake = 0.3; g.fx.burst(this.px, this.py, '#ff3b3b', 30, 170);
+    if (this.hp > 0) { g.addScore(300, this.px, this.py - 30); g.fx.text(this.px, this.py - 44, this.kind.name + ' ' + this.hp + '/' + this.max); this.reset(); this.wait = 1.5; this.scared = g.fright > 0; return; }
+    g.addScore(1000 * (1 + g.wave) + 200 * this.max, this.px, this.py - 30); g.points(10); g.snd.level();
+    g.fx.text(this.px, this.py - 44, this.kind.name + ' yenildi!'); g.fx.burst(this.px, this.py, '#ffcf3f', 40, 220);
+    g.zombies.splice(g.zombies.indexOf(this), 1); g.boss = null;
+  }
+  draw(ctx, time, g) {
+    const im = Boss.img(this.kind.id);
+    if (!im) return super.draw(ctx, time, g);
+    const sk = this.skin || (this.skin = { base: im, scared: Boss.tint(im, '#4d7dff', 0.55), flash: Boss.tint(im, '#ffffff', 0.75) });
+    const img = this.scared ? (g.fright < 2 && Math.floor(time * 6) % 2 ? sk.flash : sk.scared) : sk.base, X = this.px, Y = this.py + T * 0.4;
+    ctx.save(); ctx.translate(X, Y); ctx.scale(1.7, 1.7); ctx.translate(-X, -Y); // normal zombiden iri
+    this.figure(ctx, img, 'boss', this.ph, this.scared ? 'rgba(77,125,255,.6)' : 'rgba(255,40,40,.8)', { shake: this.scared, limp: !this.scared && !g.zmode });
+    ctx.restore();
+  }
+}
+
+class Civilian extends Mover { // zombi modunun avı: kaçışan siviller; oyuncu yakındaysa ondan uzaklaşır
+  constructor(home, i) { super(home, 2.9); this.i = i; this.ph = Math.random() * 6; this.name = HEROES[i % HEROES.length][0]; }
+  speed(g) { return this.base * Math.min(1.25, 1 + 0.02 * (g.level - 1)); }
+  update(dt, g) { this.ph += dt * 11; super.update(dt, g); }
+  arrive(g) {
+    const m = g.maze, h = g.hero;
+    let opts = D4.filter(([x, y]) => !(x === -this.dx && y === -this.dy) && m.open(this.c + x, this.r + y));
+    if (!opts.length) opts = D4.filter(([x, y]) => m.open(this.c + x, this.r + y));
+    if (!opts.length) { this.dx = this.dy = 0; return; }
+    const map = m.dist(m.wrap(h.c), h.r), val = d => map[(this.r + d[1]) * m.w + m.wrap(this.c + d[0])];
+    [this.dx, this.dy] = map[this.r * m.w + this.c] < 7 && Math.random() < 0.85 ? opts.reduce((a, b) => val(b) > val(a) ? b : a) : opts[Math.floor(Math.random() * opts.length)];
+  }
+  draw(ctx, time, g) { this.figure(ctx, g.civSkin(this.name), this.name, this.ph, 'rgba(255,255,255,.55)', {}); }
+  static spawn(g, n) { // başlangıçtan uzak, kafes dışı rastgele yollar
+    const m = g.maze, d = m.dist(m.start[0], m.start[1]), cells = [];
+    for (let r = 1; r < m.h - 1; r++) for (let c = 1; c < m.w - 1; c++) {
+      const t = m.at(c, r), k = d[r * m.w + c];
+      if (t === '#' || t === '-' || k >= 1e9 || k < 8 || (r >= m.door[1] && r <= m.door[1] + 2 && Math.abs(c - m.door[0]) <= 2)) continue;
+      cells.push([c, r]);
+    }
+    const out = [];
+    for (let i = 0; i < n && cells.length; i++) out.push(new Civilian(cells.splice(Math.floor(Math.random() * cells.length), 1)[0], i));
+    return out;
   }
 }
 
@@ -1515,8 +1587,9 @@ class Rules { // oyunun bütün kuralları tek ekranda; değerler oyunun kendi t
       + sec('Silah', ['Büyük parlayan silahı alınca zombiler bir süre korkar; o sürede onları vurabilirsin.', 'Aynı silahla art arda vurdukça skor ikiye katlanır: 200, 400, 800…', 'Vurulan zombi kafesine döner ve 2,5 sn sonra yeniden çıkar.'])
       + sec('Güçlendirmeler (haritada kısa süre durur)', Object.keys(POWERS).map(k => '<b>' + POWERS[k].label + '</b>' + (POWERS[k].time ? ': ' + POWERS[k].time + ' sn' : ': yakındaki beyinleri anında çeker')))
       + sec('Karakterler', Object.keys(PERKS).map(k => '<b>' + k.charAt(0).toUpperCase() + k.slice(1) + '</b>: ' + PERKS[k].text))
-      + sec('Zombi modu', ['Roller ters döner: sen zombisin, avcılardan kaçarsın. Silah yerine taze kalp alırsın ve avcıları kovalarsın.'])
-      + sec('Market puanı', ['Google ile giriş yaptıysan zombi vurmak +2, kat bitirmek +5, birlikte oynarken vurmak +2 bonus puan verir.', 'Puanların, oyun süren ve oynadığın gün sayısı hesabında saklanır; her cihazda aynıdır.'])
+      + sec('Zombi modu', ['Roller ters döner: sen zombisin. Amacın farklı: labirentte kaçışan sivilleri yakalayıp ısırmak. Hepsini enfekte edince kat biter (sivil başına 300 skor).', 'Avcılar seni kovalar; taze kalp alınca onlar korkar ve sen onları kovalarsın. Beyinler yalnızca ek skor verir.', 'Sivil sayısı kat ve tur ilerledikçe artar (en fazla 8).'])
+      + sec('Boss', ['Her mekânın son katında bir boss çıkar: ' + BOSSES.map(b => b.name).join(', ') + '. Zombi modunda ' + HUNTER_BOSS.name + ' gelir.', 'Boss normal zombiden iri ve dayanıklıdır; yalnızca silahlıyken (zombi modunda kalple) vurulur. Mekân ve tur zorlaştıkça canı ve hızı artar (ilk boss 3 vuruş).', 'Boss yaşarken haritaya 8 saniyede bir yeni silah düşer. Boss yenilmeden kat bitmez.', 'Boss yenince büyük skor ve +10 market puanı.'])
+      + sec('Market puanı', ['Google ile giriş yaptıysan zombi vurmak ya da sivil ısırmak +2, kat bitirmek +5, boss yenmek +10, birlikte oynarken vurmak +2 bonus puan verir.', 'Puanların, oyun süren ve oynadığın gün sayısı hesabında saklanır; her cihazda aynıdır.'])
       + sec('Market ve kıyafetler', ['Her katta labirentte bir <b>MARKET</b> binası var: kapısından girince oyun durur ve market açılır. Ana menüden de açılabilir.'].concat(shop, ['Giyilen kıyafet zombi ısırığını belli bir ihtimalle engeller; her engellemede yıpranır. Dayanıklılığı biterse yarı fiyatına tamir edilir.', 'Kıyafet, silah ve kalp süresini de uzatır.']))
       + sec('Birlikte oyna', ['Aynı labirentte en fazla 4 kişi aynı zombilere karşı oynar; isimler karakterlerin üstünde görünür.', 'Birlikte oynarken hikâye sahneleri, reklamlar, güçlendirmeler ve Market binası yoktur.']);
     $('#rules').classList.remove('hide');
@@ -1784,6 +1857,9 @@ class Game {
     const count = Math.min(8, 2 + Math.floor((this.level - 1) / 5) + (this.maze.w >= 31 ? 1 : 0)); // geniş ekranda +1 zombi // 2 zombiyle başlar, her 5 bölümde +1 (en fazla 8)
     this.zombies = Array.from({ length: count }, (_, i) => new Zombie(this.maze.spawns[i % this.maze.spawns.length], i, this.level));
     this.fright = 0; this.combo = 0; this.safe = 0; this.powers = new Powers(); this.store = new Shopfront(this.maze);
+    const solo = !(this.coop && this.coop.on); // boss ve siviller yalnız oynarken
+    this.boss = solo && this.floorNo === FLOORS ? new Boss(this) : null; if (this.boss) this.zombies.push(this.boss);
+    this.civs = solo && this.zmode ? Civilian.spawn(this, Math.min(8, 3 + this.floorNo + this.wave)) : null; this.gunT = 0;
     if (this.coop && this.coop.on) this.coop.watch(this.level);
     if (this.k) this.fit(); // haritanın boyutu değişebilir
   }
@@ -1850,10 +1926,18 @@ class Game {
     this.hero.update(dt, this);
     this.powers.update(dt, this);
     this.zombies.forEach(z => z.update(dt, this));
+    if (this.civs) this.civs = this.civs.filter(v => { // zombi modu: sivili ısır
+      v.update(dt, this);
+      if (Math.hypot(v.x - this.hero.x, v.y - this.hero.y) > 0.65) return true;
+      this.addScore(300, v.px, v.py - 12); this.points(2); this.snd.shot(); this.fx.burst(v.px, v.py, '#7bd84e', 22, 120); this.fx.text(v.px, v.py - 28, 'Enfekte!');
+      return false;
+    });
+    if (this.boss && (this.gunT += dt) > 8) { this.gunT = 0; this.maze.drop(this.hero); } // boss yaşarken silah tükenmesin
     if (this.safe > 0) { this.safe -= dt; return; } // yeniden doğunca kısa koruma (birlikte oynarken zombiler sıfırlanmaz)
     for (const z of this.zombies) {
       if (z.wait > 0 || Math.hypot(z.x - this.hero.x, z.y - this.hero.y) > 0.7) continue;
       if (!z.scared && (this.powers.active('ghost') || this.powers.active('bolt'))) continue; // görünmez ya da donmuşken zarar yok
+      if (z.scared && z.boss) { z.hit(this); continue; }
       if (z.scared) {
         this.addScore(200 << this.combo, z.px, z.py - 10); this.combo++;
         this.points(2 + (this.coop.on && this.coop.cast.length ? 2 : 0)); // birlikte oynarken takım bonusu
@@ -1872,7 +1956,7 @@ class Game {
       this.snd.die(); this.vibrate(250); this.fx.burst(this.hero.px, this.hero.py, '#ff3b3b', 26, 120);
       return;
     }
-    if (!this.maze.dots) { this.points(5); this.gear.flush(); this.state = 'clear'; this.timer = 1.8; this.snd.level(); this.bonus = this.lives < 3; if (this.bonus) this.lives++; } // kayıp can varsa bölüm sonunda geri ver
+    if ((this.civs ? !this.civs.length : !this.maze.dots) && !this.boss) { this.points(5); this.gear.flush(); this.state = 'clear'; this.timer = 1.8; this.snd.level(); this.bonus = this.lives < 3; if (this.bonus) this.lives++; } // kayıp can varsa bölüm sonunda geri ver
   }
   update(dt) {
     this.fx.update(dt);
@@ -1946,7 +2030,7 @@ class Game {
     this.powers.draw(ctx, time);
     if (!this.coop.on) this.store.draw(ctx, time);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    const cast = (this.state === 'dying' ? [] : this.zombies.slice()).concat(this.hero, this.coop.cast);
+    const cast = (this.state === 'dying' ? [] : this.zombies.slice()).concat(this.hero, this.coop.cast, this.civs || []);
     cast.sort((a, b) => a.py - b.py).forEach(e => e.draw(ctx, time, this)); // önde olan üstte çizilir
     ctx.globalAlpha = this.state === 'clear' ? 0.55 + 0.45 * Math.abs(Math.cos(time * 9)) : 1;
     ctx.drawImage(this.tops, 0, 0, W, H); ctx.globalAlpha = 1; // duvar tepeleri karakterlerin ayaklarını örter: derinlik
@@ -1955,18 +2039,24 @@ class Game {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (this.zmode) this.vision(ctx, this.cv.width, this.cv.height, time); else ctx.drawImage(this.scene.vig, 0, 0);
     ctx.setTransform(this.kx, 0, 0, this.ky, this.ox, this.oy);
+    if (this.boss && this.state !== 'menu') { // boss can çubuğu
+      const b = this.boss, w = Math.min(W * 0.45, 300), x0 = (W - w) / 2;
+      ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(x0 - 2, H - 18, w + 4, 16); ctx.fillStyle = '#ff3b3b'; ctx.fillRect(x0, H - 16, w * b.hp / b.max, 12); // alt kenarda: üst bilgi çubuğuyla çakışmasın
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('BOSS · ' + b.kind.name + ' · ' + b.hp + '/' + b.max, W / 2, H - 7);
+    }
     const eff = Object.keys(POWERS).filter(k => this.powers.on[k] > 0);
     const wg = this.gear.worn, gd = this.gear.d, play = !['menu', 'over'].includes(this.state);
-    const key = eff.map(k => k + Math.ceil(this.powers.on[k])).join() + (play && gd ? '|' + Math.floor(gd.pts) + (wg ? wg.id + gd.own[wg.id] : '') : '');
+    const key = eff.map(k => k + Math.ceil(this.powers.on[k])).join() + (play && gd ? '|' + Math.floor(gd.pts) + (wg ? wg.id + gd.own[wg.id] : '') : '') + (this.civs ? '|c' + this.civs.length : '');
     if (key !== this.shownFx) { // etkin güçlendirmeler ve kalan süreleri
       this.shownFx = key;
       const box = $('#effects'); box.textContent = '';
       if (play && gd) { // market puanı ve giyilen kıyafetin dayanıklılığı
         const e = document.createElement('span'); e.className = 'eff gearfx'; e.textContent = 'Market puanı ' + Math.floor(gd.pts) + (wg ? ' · ' + wg.mat + ' ' + gd.own[wg.id] + '/' + wg.dur : ''); box.appendChild(e);
       }
+      if (play && this.civs) { const e = document.createElement('span'); e.className = 'eff gearfx'; e.textContent = 'Kaçan sivil: ' + this.civs.length; box.appendChild(e); }
       eff.forEach(k => { const e = document.createElement('span'); e.className = 'eff'; e.style.borderColor = e.style.color = POWERS[k].color; e.textContent = this.label(k) + ' · ' + Math.ceil(this.powers.on[k]) + ' sn'; box.appendChild(e); });
     }
-    if (this.state === 'ready') this.banner(ctx, this.place.name + ' · Kat ' + this.floorNo + '/' + FLOORS, 'Görev: ' + this.place.task + ' — beyinleri topla');
+    if (this.state === 'ready') this.banner(ctx, this.place.name + ' · Kat ' + this.floorNo + '/' + FLOORS, this.goalText());
     else if (this.state === 'pause') this.banner(ctx, 'Duraklatıldı', 'Devam için P ya da ☰ Menü');
     else if (this.state === 'clear') this.banner(ctx, 'Seviye tamam!', this.bonus ? '+1 can kazandın' : '');
     $('#score').textContent = this.score; $('#best').textContent = this.best; $('#level').textContent = this.place.name + ' · Kat ' + this.floorNo + '/' + FLOORS;
@@ -1985,6 +2075,11 @@ class Game {
     if (this.fresh && !this.duel) { this.dims = this.screenDims(); this.loadLevel(); } else this.fit();
   }
   label(k) { const s = POWERS[k].label; return this.zmode ? s.replace('Zombiler', 'Avcılar') : s; }
+  civSkin(n) { const k = this.cskin || (this.cskin = {}); return k[n] || (k[n] = this.art.tint(n, '#efe3c6', 0.38)); } // zombi modundaki siviller
+  goalText() {
+    const b = this.boss ? ' · BOSS: ' + this.boss.kind.name + ' (' + (this.zmode ? 'kalple' : 'silahla') + ' ' + this.boss.max + ' kez vur)' : '';
+    return (this.civs ? 'Görev: kaçışan ' + this.civs.length + ' sivili ısır' : 'Görev: ' + this.place.task + ' — beyinleri topla') + b;
+  }
   zombified(n) { return this.zskin[n] || (this.zskin[n] = this.art.tint(n, '#7bd84e', 0.45)); } // seçilen karakterin zombi hâli
   perk(k) { const p = PERKS[this.heroName]; return (p && p[k]) || 1; }
   get hunters() { return HEROES.map(h => h[0]).filter(n => n !== this.heroName); } // zombi modunda kovalayan insanlar
