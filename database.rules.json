@@ -48,6 +48,21 @@
           ".validate": "!newData.exists() || (auth.uid === $from && $from !== $to && newData.child('n').isString() && newData.child('n').val().length <= 12 && newData.child('r').isString() && newData.child('r').val().matches(/^[A-Z0-9]{4,6}$/) && newData.child('at').val() === now)"
         }
       }
+    },
+    "race": {
+      "$id": {
+        ".read": "auth != null",
+        "p": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "!newData.exists() || (newData.child('n').isString() && newData.child('n').val().length <= 12 && newData.child('sc').isNumber() && newData.child('sc').val() >= 0 && (newData.child('f').val() === 0 || newData.child('f').val() === 1))"
+          }
+        },
+        "go": {
+          ".write": "auth != null && !data.exists() && root.child('race').child($id).child('p').child(auth.uid).exists()",
+          ".validate": "newData.val() === now"
+        }
+      }
     }
   }
 }

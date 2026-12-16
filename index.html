@@ -77,6 +77,7 @@ body{background:#050c09 radial-gradient(120% 80% at 50% 0%,#1b4a30 0%,#0b1d14 45
 .story span{font-size:18px;line-height:1.35}
 #pick small{display:block;font-size:10px;font-weight:500;opacity:.7;margin-top:2px}
 #friends .board{max-width:400px}
+#race{z-index:13}#raceCount{font-size:110px;font-weight:700;line-height:1;color:#ffcf3f;text-shadow:0 0 30px rgba(255,207,63,.6);min-height:110px}
 #invite{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:30;display:flex;gap:8px;align-items:center;padding:10px 14px;border-radius:14px;background:rgba(8,16,10,.95);border:1px solid #7cff6b;box-shadow:0 0 24px rgba(124,255,107,.35);max-width:94vw;animation:lnIn .3s ease-out}
 #invite.hide{display:none}#invite span{font-weight:600}#invite .btn{margin:0}
 #friends .board li{align-items:center}
@@ -209,6 +210,7 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
       <button id="lbLeave" class="btn ghost hide">Odadan çık</button>
       <button id="lbClose" class="btn ghost">Kapat</button>
     </div>
+    <div id="race" class="ov hide"><h2>Canlı meydan okuma</h2><p id="raceMsg" class="hint"></p><div id="raceCount"></div><button id="raceSolo" class="btn ghost">Beklemeden tek başına oyna</button><button id="raceCancel" class="btn ghost">Vazgeç</button></div>
     <div id="invite" class="hide"><span id="invText"></span><button id="invYes" class="btn sm">Katıl</button><button id="invNo" class="btn ghost sm">Hayır</button></div>
     <div id="friends" class="ov hide">
       <h2>Arkadaşlar</h2>
@@ -715,11 +717,14 @@ class Buddies { // çevrim içi arkadaşlar ve anında birlikte oyna daveti (Rea
     const send = () => this.rt.D.set(this.ref('inv/' + id + '/' + this.uid), { n: this.g.cloud.profile.name, r: c.code, at: this.rt.D.serverTimestamp() });
     return (c.on ? send() : c.create(true).then(send)).then(() => { this.g.panel.close(); c.open(); c.msg(name + ' davet edildi. Kabul edince burada görünür; sonra Oyunu başlat.'); });
   }
+  dare(id, d, room) { // canlı meydan okuma daveti: aynı labirent bilgisi ve yarış odası
+    return this.rt.D.set(this.ref('inv/' + id + '/' + this.uid), { n: this.g.cloud.profile.name, r: 'YARIS', k: 'race', room, s: d.s, w: d.w, h: d.h, z: d.z, at: this.rt.D.serverTimestamp() }).catch(() => {});
+  }
   got(from, v) { // davet geldi: oyunun neresinde olursa olsun üstte sor
     const ref = this.ref('inv/' + this.uid + '/' + from);
     if (!v || !/^[A-Z0-9]{4,6}$/.test(v.r || '') || Math.abs(Date.now() - (v.at || 0)) > 3 * 6e4 || this.g.coop.code === v.r) return this.rt.D.remove(ref).catch(() => {});
     if (this.ask) this.rt.D.remove(this.ask.ref).catch(() => {});
-    this.ask = { ref, v }; $('#invText').textContent = v.n + ' seni birlikte oynamaya çağırıyor!';
+    this.ask = { ref, v, from }; $('#invText').textContent = v.n + (v.k === 'race' ? ' canlı meydan okuma yapıyor! Aynı anda başlayın.' : ' seni birlikte oynamaya çağırıyor!');
     $('#invite').classList.remove('hide'); this.g.snd.unlock(); this.g.snd.level(); this.g.vibrate(200);
     clearTimeout(this.tm); this.tm = setTimeout(() => this.answer(false), 60000); // cevapsız davet 1 dakikada düşer
   }
@@ -729,7 +734,70 @@ class Buddies { // çevrim içi arkadaşlar ve anında birlikte oyna daveti (Rea
     this.rt.D.remove(a.ref).catch(() => {});
     if (!yes) return;
     if (g.state !== 'menu') g.home();
+    if (a.v.k === 'race') { // meydan okumayı kabul et: aynı labirent, yarış odasına gir
+      const d = Duel.valid({ s: a.v.s, w: a.v.w, h: a.v.h, z: a.v.z, p: 0, l: 1, n: a.v.n });
+      if (!d || !/^[0-9]{1,10}x[a-z0-9]{1,6}$/.test(a.v.room || '')) return;
+      d.from = a.from; d.room = a.v.room; g.duel = d; g.renderDuel(); g.setup(); return g.start();
+    }
     g.coop.leave(); g.coop.open(); g.coop.join(a.v.r);
+  }
+}
+
+class Race { // canlı meydan okuma: iki oyuncu aynı tohumla, sunucu saatine göre ortak geri sayımla aynı anda başlar (Realtime Database race/{oda})
+  constructor(g) {
+    this.g = g; this.id = ''; this.offs = []; this.p = {}; this.skew = 0; this.live = false; this.t = 0;
+    $('#raceSolo').addEventListener('click', () => { this.leave(); this.g.start(true); });
+    $('#raceCancel').addEventListener('click', () => this.leave());
+  }
+  get rt() { return this.g.coop.rt; }
+  get uid() { return this.g.cloud.user.uid; }
+  get rival() { const id = Object.keys(this.p).filter(k => k !== this.uid)[0]; return id ? this.p[id] : null; }
+  ref(p) { return this.rt.D.ref(this.rt.db, p.charAt(0) === '.' ? p : 'race/' + this.id + (p ? '/' + p : '')); }
+  can(d) { return !!(d && d.from && this.rt); }
+  msg(t) { $('#raceMsg').textContent = t; }
+  open(d) { // Başla'ya basınca: odayı kur ya da davetteki odaya gir; ikimiz de gelince geri sayım
+    const D = this.rt.D, me = this.ref.bind(this), join = !!d.room; // join: davetle gelen odaya giriyorum
+    this.leave(); this.d = d; this.id = d.room || d.s + 'x' + Math.random().toString(36).slice(2, 6); delete d.room; this.p = {}; // rövanşta yeni oda this.goAt = 0;
+    $('#raceCount').textContent = ''; $('#raceSolo').classList.remove('hide'); $('#race').classList.remove('hide');
+    this.msg(join ? 'Yarışa bağlanılıyor…' : d.n + ' bekleniyor… Canlı meydan okuma daveti gönderildi.');
+    this.offs.push(D.onValue(me('.info/serverTimeOffset'), s => { this.skew = s.val() || 0; }));
+    D.set(me('p/' + this.uid), { n: this.g.cloud.profile.name, sc: 0, f: 0 }).then(() => {
+      D.onDisconnect(me('p/' + this.uid)).remove();
+      this.offs.push(D.onValue(me('p'), s => this.players(s.val() || {})));
+      this.offs.push(D.onValue(me('go'), s => this.countdown(s.val())));
+      if (!join) return this.g.buddies.dare(d.from, d, this.id);
+    }).catch(() => this.msg('Bağlanamadı. Tek başına oynayabilirsin.'));
+  }
+  players(v) {
+    this.p = v;
+    if (Object.keys(v).length >= 2 && !this.goAt && !this.live) this.rt.D.set(this.ref('go'), this.rt.D.serverTimestamp()).catch(() => {}); // önce yazan başlatır
+    if (this.live && this.g.state === 'over') this.g.duelResult();
+  }
+  countdown(T) {
+    if (!T || this.goAt || this.live) return;
+    this.goAt = T + 4000; $('#raceSolo').classList.add('hide');
+    this.msg((this.rival ? this.rival.n : this.d.n) + ' hazır! Aynı anda başlıyorsunuz.');
+    const step = () => {
+      const left = this.goAt - (Date.now() + this.skew);
+      if (!this.goAt) return;
+      if (left > 0) { const n = Math.ceil(left / 1000); if ($('#raceCount').textContent !== String(n)) { $('#raceCount').textContent = n; this.g.snd.unlock(); this.g.snd.eat(); } return setTimeout(step, 50); }
+      $('#race').classList.add('hide'); this.live = true; this.g.start(true); this.g.snd.level();
+    };
+    step();
+  }
+  tick(dt) { // skorumu yayınla
+    if ((this.t += dt) < 1.5 || this.last === this.g.score) return;
+    this.t = 0; this.last = this.g.score; this.rt.D.update(this.ref('p/' + this.uid), { sc: this.g.score }).catch(() => {});
+  }
+  finish() { // bittiğinde son skorum kalsın (rakip hâlâ oynuyor olabilir)
+    const D = this.rt.D, r = this.ref('p/' + this.uid);
+    D.update(r, { sc: this.g.score, f: 1 }).catch(() => {}); D.onDisconnect(r).cancel().catch(() => {});
+  }
+  leave() {
+    $('#race').classList.add('hide');
+    this.offs.forEach(f => f()); this.offs = [];
+    if (this.id && this.rt && !this.live) this.rt.D.remove(this.ref('p/' + this.uid)).catch(() => {});
+    this.id = ''; this.goAt = 0; this.live = false; this.p = {};
   }
 }
 
@@ -737,7 +805,11 @@ class Duel {
   static read() {
     try {
       const q = new URLSearchParams(location.search).get('r'); if (!q) return null;
-      const d = JSON.parse(decodeURIComponent(escape(atob(q.replace(/-/g, '+').replace(/_/g, '/')))));
+      return Duel.valid(JSON.parse(decodeURIComponent(escape(atob(q.replace(/-/g, '+').replace(/_/g, '/'))))));
+    } catch (e) { return null; }
+  }
+  static valid(d) { // bağlantıdan ya da davetten gelen labirent bilgisini denetle
+    try {
       const n = v => typeof v === 'number' && isFinite(v) && v >= 0;
       if (!n(d.s) || !n(d.p) || !n(d.l) || d.h !== MazeGen.H || !(d.w >= 15 && d.w <= 99 && d.w % 4 === 3)) return null;
       return { s: Math.floor(d.s), w: d.w, h: d.h, z: d.z ? 1 : 0, p: Math.floor(d.p), l: Math.floor(d.l), n: String(d.n || 'Arkadaşın').slice(0, 12) };
@@ -1906,7 +1978,7 @@ class Game {
     this.snd = new Sound(); this.fx = new FX(); this.ads = (NATIVE ? new AdMobAds() : new Ads()); this.board = new Board();
     $('#name').value = Store.get('zombiName') || ''; this.renderBoard(); this.renderAccount();
     const hook = () => { this.cloud = window.ZCloud; FriendsUI.pending(); this.gear.bind(this.cloud); this.cloud.on(k => { this.gear.bind(this.cloud); this.syncProgress(); this.panel.invite(); this.buddies.bind(); this.coop.pending(); this.renderAccount(); this.renderInbox(); this.panel.render(); if (k !== 'social') this.refreshBoard(); }); };
-    this.panel = new FriendsUI(this); this.coop = new Coop(this); this.buddies = new Buddies(this); this.gear = new Gear(); this.shop = new Shop(this); this.rules = new Rules(this);
+    this.panel = new FriendsUI(this); this.coop = new Coop(this); this.buddies = new Buddies(this); this.race = new Race(this); this.gear = new Gear(); this.shop = new Shop(this); this.rules = new Rules(this);
     this.gear.onChange = () => { if (!$('#shop').classList.contains('hide')) this.shop.render(); if (this.state === 'menu') this.renderPick(); };
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.gear.flush(); }); // uygulama kapanırken puanları kaydet
     this.story = new Story(this); this.cmap = new CityMap(this);
@@ -1981,7 +2053,8 @@ class Game {
     ctx.fillStyle = 'rgba(0,0,0,.62)'; ctx.fillRect(x - w / 2, y - 6, w, 12);
     ctx.fillStyle = e === this.hero ? '#ffcf3f' : '#7cff6b'; ctx.fillText(name, x, y); ctx.restore();
   }
-  start() {
+  start(now) { // now: geri sayım bitti ya da yalnız oynanacak
+    if (!now && this.race.can(this.duel)) return this.race.open(this.duel);
     this.coop.leave();
     this.snd.unlock();
     const prof = this.cloud && this.cloud.profile;
@@ -2075,6 +2148,7 @@ class Game {
   update(dt) {
     this.fx.update(dt);
     if (this.coop.on && this.state !== 'menu') this.coop.step(dt);
+    if (this.race.live && this.state !== 'over') this.race.tick(dt);
     if (this.shake > 0) this.shake -= dt;
     if (this.state === 'play') { this.gear.play(dt); if (!this.coop.on && this.store.update(this)) return; return this.tick(dt); }
     if (!['ready', 'dying', 'clear'].includes(this.state) || (this.timer -= dt) > 0) return;
@@ -2110,9 +2184,9 @@ class Game {
   gameOver() {
     this.state = 'over';
     $('#overTitle').textContent = this.zmode ? 'Vuruldun!' : 'Isırıldın!';
-    const d = this.duel, res = $('#duelRes');
-    res.classList.toggle('hide', !d);
-    if (d) res.textContent = (this.score > d.p ? 'Kazandın! ' : this.score === d.p ? 'Berabere! ' : 'Kaybettin. ') + d.n + ': ' + d.p + ' · Sen: ' + this.score;
+    const d = this.duel;
+    if (this.race.live) this.race.finish();
+    this.duelResult();
     $('#dare').textContent = d ? 'Rövanş gönder' : 'Arkadaşına meydan oku'; $('#dareMsg').textContent = ''; $('#dareLink').classList.add('hide');
     this.record();
     $('#final').textContent = this.score;
@@ -2121,6 +2195,11 @@ class Game {
     $('#over').classList.remove('hide');
     $('#menuBest').textContent = this.best;
     this.recorded = false;
+  }
+  duelResult() { // canlı yarışta rakibin anlık skoru, değilse meydan okumadaki skor
+    const d = this.duel, res = $('#duelRes'), r = this.race.live ? this.race.rival : null, p = r ? r.sc : d ? d.p : 0;
+    res.classList.toggle('hide', !d); if (!d) return;
+    res.textContent = r && !r.f ? d.n + ' hâlâ oynuyor: ' + p + ' · Sen: ' + this.score : (this.score > p ? 'Kazandın! ' : this.score === p ? 'Berabere! ' : 'Kaybettin. ') + d.n + ': ' + p + ' · Sen: ' + this.score;
   }
   banner(ctx, text, sub) {
     const W = this.maze.w * T, H = this.maze.h * T;
@@ -2158,7 +2237,7 @@ class Game {
     }
     const eff = Object.keys(POWERS).filter(k => this.powers.on[k] > 0);
     const wg = this.gear.worn, gd = this.gear.d, play = !['menu', 'over'].includes(this.state);
-    const key = eff.map(k => k + Math.ceil(this.powers.on[k])).join() + (play && gd ? '|' + Math.floor(gd.pts) + (wg ? wg.id + gd.own[wg.id] : '') : '') + (this.civs ? '|c' + this.civs.length : '');
+    const key = eff.map(k => k + Math.ceil(this.powers.on[k])).join() + (play && gd ? '|' + Math.floor(gd.pts) + (wg ? wg.id + gd.own[wg.id] : '') : '') + (this.civs ? '|c' + this.civs.length : '') + (this.race.live && this.race.rival ? '|r' + this.race.rival.sc + this.race.rival.f : '');
     if (key !== this.shownFx) { // etkin güçlendirmeler ve kalan süreleri
       this.shownFx = key;
       const box = $('#effects'); box.textContent = '';
@@ -2166,6 +2245,7 @@ class Game {
         const e = document.createElement('span'); e.className = 'eff gearfx'; e.textContent = 'Market puanı ' + Math.floor(gd.pts) + (wg ? ' · ' + wg.mat + ' ' + gd.own[wg.id] + '/' + wg.dur : ''); box.appendChild(e);
       }
       if (play && this.civs) { const e = document.createElement('span'); e.className = 'eff gearfx'; e.textContent = 'Kaçan sivil: ' + this.civs.length; box.appendChild(e); }
+      const rv = this.race.live && this.race.rival; if (play && rv) { const e = document.createElement('span'); e.className = 'eff gearfx'; e.style.borderColor = e.style.color = '#ffcf3f'; e.textContent = 'Rakip ' + rv.n + ': ' + rv.sc + (rv.f ? ' (bitti)' : ''); box.appendChild(e); }
       eff.forEach(k => { const e = document.createElement('span'); e.className = 'eff'; e.style.borderColor = e.style.color = POWERS[k].color; e.textContent = this.label(k) + ' · ' + Math.ceil(this.powers.on[k]) + ' sn'; box.appendChild(e); });
     }
     if (this.state === 'ready') this.banner(ctx, this.place.name + ' · Kat ' + this.floorNo + '/' + FLOORS, this.goalText());
@@ -2239,7 +2319,7 @@ class Game {
     box.classList.toggle('hide', !d); box.textContent = '';
     if (!d) return;
     const p = document.createElement('div'), b = document.createElement('button');
-    p.textContent = d.n + ' sana meydan okudu: ' + d.p + ' puan (seviye ' + d.l + ', ' + (d.z ? 'zombi' : 'insan') + ' modu). Aynı labirentlerde onu geçebilir misin?';
+    p.textContent = d.n + ' sana meydan okudu: ' + d.p + ' puan (seviye ' + d.l + ', ' + (d.z ? 'zombi' : 'insan') + ' modu). Aynı labirentlerde onu geçebilir misin?' + (d.from ? ' Başla\'ya basınca ' + d.n + ' çevrim içiyse ikiniz geri sayımla aynı anda başlarsınız.' : '');
     b.className = 'sm'; b.textContent = 'Normal oyuna dön';
     b.addEventListener('click', () => { this.duel = null; try { history.replaceState(null, '', location.pathname); } catch (e) {} this.renderDuel(); this.setup(); });
     box.append(p, b);
@@ -2280,7 +2360,7 @@ class Game {
   closeMenu() { if (this.state !== 'pmenu') return; this.panel.close(); $('#pmenu').classList.add('hide'); this.state = this.back; }
   home() { // oyundan çık: skoru kaydet, ana menüye dön
     if (this.state !== 'over' && this.score > 0) this.record();
-    this.coop.leave(); $('#lobby').classList.add('hide'); this.gear.flush();
+    this.coop.leave(); this.race.leave(); $('#lobby').classList.add('hide'); this.gear.flush();
     ['#pmenu', '#over', '#offer', '#story', '#cmap', '#friends'].forEach(q => $(q).classList.add('hide'));
     this.story.done = null; this.cmap.done = null;
     this.state = 'menu'; this.score = 0; this.lives = 3; this.setup();
