@@ -86,7 +86,7 @@ service cloud.firestore {
         && lower(n.own, o.own, 'celik') && lower(n.own, o.own, 'altin') && lower(n.own, o.own, 'elmas')
         && n.pts >= o.pts && n.pts - o.pts <= 30 + secs
         && n.min >= o.min && n.min - o.min <= secs / 60.0 + 0.2
-        && bk(n) is int && bk(n) >= bk(o) && bk(n) <= bk(o) + 1 && bk(n) <= 7
+        && bk(n) is int && bk(n) >= bk(o) && bk(n) <= bk(o) + 1 && bk(n) <= 9
         && ((n.days == o.days && n.dayAt == o.dayAt)
           || (n.days == o.days + 1 && n.dayAt == request.time && request.time > o.dayAt + duration.value(12, 'h')));
     }
