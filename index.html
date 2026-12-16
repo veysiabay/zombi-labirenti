@@ -360,6 +360,17 @@ if (CFG.apiKey) {
         const n = Object.assign({}, p, { best: score, level });
         return F.setDoc(F.doc(db, 'players', this.user.uid), Object.assign({ updated: F.serverTimestamp() }, n)).then(() => { this.profile = n; this.emit(); });
       }
+      wallet(cb) { // market cüzdanı (wallets/{uid}); yoksa sıfırdan açılır. Bekleyen yazma anlık görüntüleri atlanır
+        if (this.wstop) this.wstop(); this.wstop = null;
+        if (!this.user) return cb(null);
+        const ref = F.doc(db, 'wallets', this.user.uid);
+        this.wstop = F.onSnapshot(ref, d => {
+          if (d.metadata.hasPendingWrites) return;
+          if (d.exists()) return cb(d.data());
+          F.setDoc(ref, { pts: 0, min: 0, days: 1, dayAt: F.serverTimestamp(), own: {}, wear: '', op: 'new', k: '', at: F.serverTimestamp() }).catch(() => cb(null));
+        }, () => cb(null));
+      }
+      saveWallet(w, newDay) { return F.setDoc(F.doc(db, 'wallets', this.user.uid), Object.assign({}, w, { at: F.serverTimestamp(), dayAt: newDay ? F.serverTimestamp() : w.dayAt })); }
       top(k) {
         return F.getDocs(F.query(F.collection(db, 'players'), F.orderBy('best', 'desc'), F.limit(k)))
           .then(q => q.docs.map(d => d.data()).filter(r => r.best > 0).map(r => ({ n: r.name, s: r.best })));
@@ -1389,31 +1400,54 @@ const GEAR = [
   { id: 'elmas', mat: 'Elmas', name: 'Elmas Ebediyet', paid: true, guard: 0.55, dur: 1500, wear: 8, gun: 1.5, color: '#7fd4ff' }
 ];
 
-class Gear { // puan cüzdanı, oyun süresi / gün sayısı, sahip olunan setler ve dayanıklılıkları (cihazda saklanır)
-  constructor() {
-    let d = null; try { d = JSON.parse(Store.get('zombiGear')); } catch (e) {}
-    this.d = d && typeof d === 'object' ? d : {}; const x = this.d;
-    x.pts = +x.pts || 0; x.min = +x.min || 0; x.days = +x.days || 0; x.own = x.own || {}; x.wear = x.wear || '';
-    this.imgs = {}; this.tick = 0;
+class Gear { // market cüzdanı: Google hesabına bağlı, sunucuda (Firestore wallets/{uid}); kurallar artışı ve satın almayı denetler
+  constructor() { this.d = null; this.srv = null; this.uid = ''; this.imgs = {}; this.tick = 0; this.busy = false; this.newDay = false; this.onChange = () => {}; }
+  bind(c) { // giriş değişince cüzdanı bağla
+    const uid = c && c.user ? c.user.uid : '';
+    if (uid === this.uid) return;
+    this.uid = uid; this.c = c; this.d = this.srv = null; this.onChange();
+    if (c) c.wallet(w => {
+      this.srv = w;
+      if (!w) this.d = null;
+      else if (!this.d || (!this.busy && this.d.pts <= w.pts && this.d.min <= w.min)) this.d = this.copy(w); // başka cihazdan güncellendiyse
+      this.onChange();
+    });
   }
-  save() { Store.set('zombiGear', JSON.stringify(this.d)); }
+  copy(w) { return { pts: w.pts, min: w.min, days: w.days, dayAt: w.dayAt, own: Object.assign({}, w.own), wear: w.wear }; }
   of(id) { return GEAR.filter(g => g.id === id)[0]; }
-  get worn() { const g = this.of(this.d.wear); return g && this.d.own[g.id] > 0 ? g : null; }
-  earn(n) { this.d.pts += n; this.save(); }
-  play(dt) { // oyun süresi ve farklı gün sayısı: düzenli ve uzun süreli oyun şartı
-    const today = new Date().toDateString();
-    if (this.d.last !== today) { this.d.last = today; this.d.days++; this.save(); }
+  get worn() { const g = this.d && this.of(this.d.wear); return g && this.d.own[g.id] > 0 ? g : null; }
+  earn(n) { if (!this.d) return false; this.d.pts += n; return true; }
+  play(dt) { // oyun süresi ve farklı gün (en az 12 saat arayla): düzenli ve uzun süreli oyun şartı
+    if (!this.d || !this.srv) return;
     this.d.min += dt / 60;
-    if ((this.tick += dt) > 15) { this.tick = 0; this.save(); }
+    if (!this.newDay && this.srv.dayAt && Date.now() - this.srv.dayAt.toMillis() > 12 * 36e5) { this.newDay = true; this.d.days = this.srv.days + 1; }
+    if ((this.tick += dt) > 60) { this.tick = 0; this.flush(); }
   }
-  ready(g) { return !g.paid && this.d.days >= g.days && this.d.min >= g.min; }
-  buy(id) { const g = this.of(id); if (!g || g.paid || this.d.own[id] !== undefined || !this.ready(g) || this.d.pts < g.price) return false; this.d.pts -= g.price; this.d.own[id] = g.dur; this.d.wear = id; this.save(); return true; }
-  repair(id) { const g = this.of(id), c = Math.ceil(g.price / 2); if (this.d.own[id] !== 0 || this.d.pts < c) return false; this.d.pts -= c; this.d.own[id] = g.dur; this.save(); return true; }
-  wearIt(id) { this.d.wear = this.d.wear === id ? '' : id; this.save(); }
+  flush() { // biriken puan/süreyi sunucuya yaz (kuralların izin verdiği kadar; kalanı sonra)
+    const d = this.d, s = this.srv;
+    if (!d || !s || !s.at || this.busy) return Promise.resolve();
+    const secs = Math.max(0, (Date.now() - s.at.toMillis()) / 1000 - 5);
+    const w = { pts: Math.min(d.pts, s.pts + 30 + Math.floor(secs)), min: Math.min(d.min, s.min + secs / 60), days: this.newDay ? s.days + 1 : s.days, dayAt: s.dayAt, own: Object.assign({}, d.own), wear: d.wear, op: 'sync', k: '' };
+    if (w.pts === s.pts && w.min - s.min < 0.05 && !this.newDay && w.wear === s.wear && JSON.stringify(w.own) === JSON.stringify(s.own)) return Promise.resolve();
+    this.busy = true;
+    return this.c.saveWallet(w, this.newDay).then(() => { this.newDay = false; }, () => {}).then(() => { this.busy = false; });
+  }
+  ready(g) { return !!this.d && !g.paid && this.d.days >= g.days && this.d.min >= g.min; }
+  spend(op, id, cost, dur) { // satın alma / tamir: önce bekleyenleri yaz, sonra sunucunun son hâli üstünden
+    return this.flush().then(() => {
+      const s = this.srv, own = {}; own[id] = dur;
+      const w = { pts: s.pts - cost, min: s.min, days: s.days, dayAt: s.dayAt, own: Object.assign({}, s.own, own), wear: id, op, k: id };
+      this.busy = true;
+      return this.c.saveWallet(w, false).then(() => { this.d.pts -= cost; this.d.own[id] = dur; this.d.wear = id; this.busy = false; return true; });
+    }).catch(() => { this.busy = false; return false; });
+  }
+  buy(id) { const g = this.of(id); return g && this.ready(g) && this.d.own[id] === undefined && this.d.pts >= g.price ? this.spend('buy', id, g.price, g.dur) : Promise.resolve(false); }
+  repair(id) { const g = this.of(id), c = Math.ceil(g.price / 2); return this.d && this.d.own[id] === 0 && this.d.pts >= c ? this.spend('fix', id, c, g.dur) : Promise.resolve(false); }
+  wearIt(id) { this.d.wear = this.d.wear === id ? '' : id; this.flush(); }
   block() { // ısırık: giyilen set engeller mi? engellerse yıpranır
     const g = this.worn;
     if (!g || Math.random() >= g.guard) return null;
-    this.d.own[g.id] = Math.max(0, this.d.own[g.id] - g.wear); this.save();
+    this.d.own[g.id] = Math.max(0, this.d.own[g.id] - g.wear);
     return g;
   }
   img(id, hero) { // set görseli (img/kiyafet), yüklenene kadar null
@@ -1433,8 +1467,9 @@ class Shop { // market ekranı; altın ve elmas için uygulama içi satın alma 
   }
   open() { $('#shopMsg').textContent = ''; $('#shop').classList.remove('hide'); this.render(); }
   render() {
-    const G = this.g.gear, d = G.d, hero = this.g.heroName, list = $('#shopList'); list.textContent = '';
-    $('#shopInfo').textContent = 'Puanın: ' + d.pts + ' · Oynadığın gün: ' + d.days + ' · Toplam süre: ' + Math.floor(d.min) + ' dk. Puan: zombi vurmak +2, kat bitirmek +5, birlikte vurmak +2 bonus.';
+    const G = this.g.gear, hero = this.g.heroName, list = $('#shopList'); list.textContent = '';
+    const d = G.d || { pts: 0, days: 0, min: 0, own: {}, wear: '' };
+    $('#shopInfo').textContent = !G.d ? 'Puan kazanmak ve kıyafet almak için Google ile giriş yap: puanların ve kıyafetlerin hesabında saklanır, her cihazda aynıdır.' : 'Puanın: ' + d.pts + ' · Oynadığın gün: ' + d.days + ' · Toplam süre: ' + Math.floor(d.min) + ' dk. Puan: zombi vurmak +2, kat bitirmek +5, birlikte vurmak +2 bonus.';
     GEAR.forEach(g => {
       const own = d.own[g.id], c = document.createElement('div'), el = (t, cls, txt) => { const e = document.createElement(t); if (cls) e.className = cls; if (txt) e.textContent = txt; c.appendChild(e); return e; };
       c.className = 'card' + (d.wear === g.id && own > 0 ? ' on' : '') + (g.paid || own === undefined ? ' lock' : '');
@@ -1447,16 +1482,16 @@ class Shop { // market ekranı; altın ve elmas için uygulama içi satın alma 
         el('span', 'req ' + (d.days >= g.days ? 'ok' : 'no'), (d.days >= g.days ? '✓ ' : '✗ ') + g.days + ' farklı gün oyna (' + Math.min(d.days, g.days) + '/' + g.days + ')');
         el('span', 'req ' + (d.min >= g.min ? 'ok' : 'no'), (d.min >= g.min ? '✓ ' : '✗ ') + g.min + ' dk oyna (' + Math.min(Math.floor(d.min), g.min) + '/' + g.min + ')');
         btn.textContent = 'Satın al · ' + g.price + ' puan'; btn.disabled = !G.ready(g) || d.pts < g.price;
-        btn.onclick = () => this.done(G.buy(g.id), g.name + ' alındı ve giyildi.');
+        btn.onclick = () => { btn.disabled = true; G.buy(g.id).then(ok => this.done(ok, g.name + ' alındı ve giyildi.')); };
       } else {
         el('span', 'bar').appendChild(document.createElement('i')).style.width = Math.round(own / g.dur * 100) + '%';
-        if (own === 0) { btn.textContent = 'Tamir et · ' + Math.ceil(g.price / 2) + ' puan'; btn.disabled = d.pts < Math.ceil(g.price / 2); btn.onclick = () => this.done(G.repair(g.id), g.name + ' tamir edildi.'); }
+        if (own === 0) { btn.textContent = 'Tamir et · ' + Math.ceil(g.price / 2) + ' puan'; btn.disabled = d.pts < Math.ceil(g.price / 2); btn.onclick = () => { btn.disabled = true; G.repair(g.id).then(ok => this.done(ok, g.name + ' tamir edildi.')); }; }
         else { btn.textContent = d.wear === g.id ? 'Çıkar' : 'Giy'; btn.onclick = () => this.done((G.wearIt(g.id), true), ''); }
       }
       c.appendChild(btn); list.appendChild(c);
     });
   }
-  done(ok, text) { $('#shopMsg').textContent = ok ? text : 'Olmadı: puanın ya da oyun şartın yetmiyor.'; this.render(); this.g.renderPick(); }
+  done(ok, text) { $('#shopMsg').textContent = ok ? text : 'Olmadı: puanın ya da oyun şartın yetmiyor, ya da bağlantı yok. Biraz sonra tekrar dene.'; this.render(); this.g.renderPick(); }
   iap(g) { // ileride Google Play faturalandırma; şimdilik akışı gösterir
     $('#iapTitle').textContent = g.mat + ' · ' + g.name; $('#iapImg').src = 'img/kiyafet/' + g.id + '-' + this.g.heroName + '.webp';
     $('#iap').classList.remove('hide');
@@ -1637,8 +1672,10 @@ class Game {
     this.cv = $('#c'); this.ctx = this.cv.getContext('2d'); this.scene = new Scene(this.ctx);
     this.snd = new Sound(); this.fx = new FX(); this.ads = (NATIVE ? new AdMobAds() : new Ads()); this.board = new Board();
     $('#name').value = Store.get('zombiName') || ''; this.renderBoard(); this.renderAccount();
-    const hook = () => { this.cloud = window.ZCloud; FriendsUI.pending(); this.cloud.on(k => { this.panel.invite(); this.coop.pending(); this.renderAccount(); this.renderInbox(); this.panel.render(); if (k !== 'social') this.refreshBoard(); }); };
+    const hook = () => { this.cloud = window.ZCloud; FriendsUI.pending(); this.gear.bind(this.cloud); this.cloud.on(k => { this.gear.bind(this.cloud); this.panel.invite(); this.coop.pending(); this.renderAccount(); this.renderInbox(); this.panel.render(); if (k !== 'social') this.refreshBoard(); }); };
     this.panel = new FriendsUI(this); this.coop = new Coop(this); this.gear = new Gear(); this.shop = new Shop(this);
+    this.gear.onChange = () => { if (!$('#shop').classList.contains('hide')) this.shop.render(); if (this.state === 'menu') this.renderPick(); };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.gear.flush(); }); // uygulama kapanırken puanları kaydet
     this.story = new Story(this); this.cmap = new CityMap(this);
     if (window.ZCloud) hook(); else addEventListener('zcloud', hook);
     this.best = +Store.get('zombiBest') || 0;
@@ -1692,7 +1729,7 @@ class Game {
     ['#lobby', '#menu', '#over'].forEach(q => $(q).classList.add('hide'));
     this.ready();
   }
-  points(n) { this.gear.earn(n); this.runPts = (this.runPts || 0) + n; }
+  points(n) { if (this.gear.earn(n)) this.runPts = (this.runPts || 0) + n; }
   prey(z) { // zombinin kovaladığı en yakın oyuncu (birlikte oynarken odadakiler dahil)
     let best = null, d = 1e9;
     (this.state === 'play' ? [this.hero] : []).concat(this.coop.cast).forEach(p => { const k = Math.hypot(p.x - z.x, p.y - z.y); if (k < d) { d = k; best = p; } });
@@ -1814,7 +1851,7 @@ class Game {
     $('#dare').textContent = d ? 'Rövanş gönder' : 'Arkadaşına meydan oku'; $('#dareMsg').textContent = ''; $('#dareLink').classList.add('hide');
     this.record();
     $('#final').textContent = this.score;
-    this.gear.save(); $('#overPts').textContent = 'Bu oyunda +' + (this.runPts || 0) + ' market puanı · Toplam ' + this.gear.d.pts;
+    this.gear.flush(); $('#overPts').textContent = this.gear.d ? 'Bu oyunda +' + (this.runPts || 0) + ' market puanı · Toplam ' + this.gear.d.pts : 'Market puanı kazanmak için Google ile giriş yap.';
     $('#newBest').classList.toggle('hide', !this.recorded);
     $('#over').classList.remove('hide');
     $('#menuBest').textContent = this.best;
@@ -1946,7 +1983,7 @@ class Game {
   closeMenu() { if (this.state !== 'pmenu') return; this.panel.close(); $('#pmenu').classList.add('hide'); this.state = this.back; }
   home() { // oyundan çık: skoru kaydet, ana menüye dön
     if (this.state !== 'over' && this.score > 0) this.record();
-    this.coop.leave(); $('#lobby').classList.add('hide');
+    this.coop.leave(); $('#lobby').classList.add('hide'); this.gear.flush();
     ['#pmenu', '#over', '#offer', '#story', '#cmap', '#friends'].forEach(q => $(q).classList.add('hide'));
     this.story.done = null; this.cmap.done = null;
     this.state = 'menu'; this.score = 0; this.lives = 3; this.setup();
