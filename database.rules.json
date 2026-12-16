@@ -1,0 +1,37 @@
+{
+  "rules": {
+    "rooms": {
+      "$code": {
+        ".read": "auth != null",
+        "meta": {
+          ".write": "auth != null && (!data.exists() || root.child('rooms').child($code).child('p').child(auth.uid).exists())",
+          ".validate": "newData.hasChildren(['s', 'w', 'h', 'z', 'L', 'st', 'by']) && newData.child('w').isNumber() && newData.child('h').isNumber() && newData.child('L').isNumber()"
+        },
+        "p": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.child('n').isString() && newData.child('n').val().length <= 12"
+          }
+        },
+        "z": {
+          ".write": "auth != null && root.child('rooms').child($code).child('p').child(auth.uid).exists()",
+          ".validate": "newData.child('L').isNumber() && newData.child('a').isString() && newData.child('a').val().length < 600"
+        },
+        "eat": {
+          ".write": "auth != null && root.child('rooms').child($code).child('p').child(auth.uid).exists() && !newData.exists()",
+          "$L": {
+            "$cell": {
+              ".write": "auth != null && !data.exists() && newData.val() === auth.uid && root.child('rooms').child($code).child('p').child(auth.uid).exists()"
+            }
+          }
+        },
+        "kill": {
+          "$z": {
+            ".write": "auth != null && root.child('rooms').child($code).child('p').child(auth.uid).exists()",
+            ".validate": "newData.isNumber()"
+          }
+        }
+      }
+    }
+  }
+}

@@ -32,8 +32,8 @@ body{background:#050c09 radial-gradient(120% 80% at 50% 0%,#1b4a30 0%,#0b1d14 45
 .r1 i{background:#ffcf3f}.r2 i{background:#cfd6de}
 #name{font:500 16px Fredoka,system-ui,sans-serif;padding:10px 14px;border-radius:12px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#e9fff0;text-align:center;width:220px}
 #name:focus,#findName:focus{outline:none;border-color:#ffcf3f}
-#friends{z-index:11}
-#pmLink,#fmineLink{width:min(90vw,420px);font-size:13px}
+#friends,#lobby{z-index:11}
+#pmLink,#fmineLink,#lbLink{width:min(90vw,420px);font-size:13px}
 #story{cursor:pointer}
 .story{display:flex;flex-direction:column;gap:14px;max-width:600px;text-align:left}
 #storyTitle{margin:0;color:#7cff6b;letter-spacing:.1em;font-size:13px;text-transform:uppercase}
@@ -149,10 +149,25 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
       <div id="duel" class="duel hide"></div>
       <div id="inbox" class="duel hide"></div>
       <button id="play" class="btn">Başla</button>
+      <button id="coop" class="btn ghost">Birlikte oyna</button>
       <input id="name" maxlength="12" placeholder="Oyuncu adın" aria-label="Oyuncu adı" autocomplete="off">
       <div id="acct" class="acct"></div>
       <p>Rekor: <b id="menuBest">0</b></p>
       <p class="hint">Ok tuşları / WASD · Mobilde ekranı kaydır · <a href="https://veysiabay.github.io/gizlilik.html" target="_blank" rel="noopener" style="color:inherit">Gizlilik</a></p>
+    </div>
+    <div id="lobby" class="ov hide">
+      <h2 id="lbTitle">Birlikte oyna</h2>
+      <p class="hint">Aynı labirentte, aynı zombilere karşı en fazla 4 kişi. Odayı kur, linki arkadaşına gönder.</p>
+      <button id="lbNew" class="btn">Yeni oda kur</button>
+      <input id="lbCode" maxlength="6" placeholder="Oda kodu" aria-label="Oda kodu" autocomplete="off">
+      <button id="lbJoin" class="btn ghost">Odaya katıl</button>
+      <ul class="board" id="lbList"></ul>
+      <button id="lbStart" class="btn hide">Oyunu başlat</button>
+      <button id="lbShare" class="btn ghost hide">Davet linkini paylaş</button>
+      <input id="lbLink" class="hide" readonly aria-label="Oda bağlantısı">
+      <p id="lbMsg" class="hint"></p>
+      <button id="lbLeave" class="btn ghost hide">Odadan çık</button>
+      <button id="lbClose" class="btn ghost">Kapat</button>
     </div>
     <div id="friends" class="ov hide">
       <h2>Arkadaşlar</h2>
@@ -224,11 +239,13 @@ window.NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && wind
 const CFG = { apiKey: 'AIzaSyCBmdB82HfkQPPO1d_-M5Fl6znudl0JV70', authDomain: 'zombi-labirenti.firebaseapp.com', projectId: 'zombi-labirenti', appId: '1:215863383566:web:21ae631eb0f95d1fbc0e5f' };
 if (CFG.apiKey) {
   const V = 'https://www.gstatic.com/firebasejs/13.5.1/';
-  Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore.js')]).then(([A, U, F]) => {
+  Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore.js'), import(V + 'firebase-database.js')]).then(([A, U, F, R]) => {
     const app = A.initializeApp(CFG), auth = U.getAuth(app), db = F.getFirestore(app);
+    const rt = { D: R, db: R.getDatabase(app, 'https://zombi-labirenti-default-rtdb.europe-west1.firebasedatabase.app') }; // birlikte oyna: anlık konumlar
     class Cloud {
       constructor() {
         this.user = null; this.profile = null; this.subs = []; this.friends = {}; this.people = {}; this.duels = []; this.stop = [];
+        this.rt = rt;
         this.native = NATIVE ? window.Capacitor.Plugins.FirebaseAuthentication : null; // Android Google girişi eklentisi
         U.onAuthStateChanged(auth, u => {
           this.user = u; this.watch(u);
@@ -1103,6 +1120,11 @@ class Zombie extends Mover {
     return this.base * lv * slow * (g.zmode ? 0.88 : 0.5 + 1.2 * Math.max(0, Math.sin(this.ph))); // avcı insan düzgün yürür // adımda atılır, sürükte yavaşlar
   }
   update(dt, g) {
+    if (g.coop.on && !g.coop.host) { // yöneticinin gönderdiği yerde: aradaki adımı kendim yürürüm
+      this.ph += dt * (this.scared ? 14 : this.wait > 0 ? 2 : 8.5);
+      if (this.wait <= 0 && this.t < 1) this.t = Math.min(1, this.t + this.speed(g) * dt);
+      return;
+    }
     if (g.powers.active('bolt')) return; // yıldırım: yerinde donar (kafes bekleme süresi de durur)
     const before = Math.sin(this.ph);
     this.ph += dt * (this.scared ? 14 : this.wait > 0 ? 2 : 8.5);
@@ -1112,8 +1134,9 @@ class Zombie extends Mover {
   }
   inPen(m) { return this.r > m.door[1] && this.r <= m.door[1] + 1 && Math.abs(this.c - m.door[0]) <= 1; }
   goal(g) { // hepsi insanı kovalar; ikisi önünü / arkasını keserek sıkıştırır
-    const m = g.maze, p = g.hero, pc = m.wrap(p.c);
-    if (this.inPen(m)) return [m.door[0], m.door[1] - 1];
+    const m = g.maze, p = g.prey(this);
+    if (this.inPen(m) || !p) return [m.door[0], m.door[1] - 1];
+    const pc = m.wrap(p.c);
     const near = m.dist(pc, p.r)[this.r * m.w + this.c] < 5;
     const ok = (c, r) => m.open(m.wrap(c), r) ? [m.wrap(c), r] : null;
     let t = null;
@@ -1130,7 +1153,7 @@ class Zombie extends Mover {
     const rnd = () => opts[Math.floor(Math.random() * opts.length)];
     let pick;
     if (this.scared) { // kaç: insandan en uzak yöne
-      const map = m.dist(m.wrap(g.hero.c), g.hero.r);
+      const p = g.prey(this) || g.hero, map = m.dist(m.wrap(p.c), p.r);
       pick = Math.random() < 0.25 ? rnd() : opts.reduce((a, b) => val(b, map) > val(a, map) ? b : a);
     } else {
       const [tx, ty] = this.goal(g), map = m.dist(tx, ty);
@@ -1287,7 +1310,7 @@ class Powers {
   update(dt, g) {
     const before = this.t;
     this.t += dt;
-    for (const k in POWERS) if (Math.floor(this.t / POWERS[k].every) > Math.floor(before / POWERS[k].every) && !this.items.length) this.spawn(k, g); // haritada aynı anda tek simge
+    for (const k in POWERS) if (Math.floor(this.t / POWERS[k].every) > Math.floor(before / POWERS[k].every) && !this.items.length && !g.coop.on) this.spawn(k, g); // haritada aynı anda tek simge
     for (const k in this.on) this.on[k] = Math.max(0, this.on[k] - dt);
     const h = g.hero;
     this.items = this.items.filter(it => {
@@ -1324,6 +1347,169 @@ class Powers {
   }
 }
 
+// Birlikte oyna: aynı odadaki oyuncular aynı labirentte, aynı zombilere karşı oynar (Firebase Realtime Database).
+// Odadaki etkin oyunculardan uid'i en küçük olan zombileri yönetir ve yayınlar; beyinler herkeste birlikte azalır.
+class Mate extends Mover { // odadaki diğer oyuncu: ağdan gelen konuma yumuşakça kayar
+  constructor() { super([0, 0], 0); this.i = 0; this.ax = this.ay = -99; this.face = [0, 0]; }
+  get x() { return this.ax; }
+  get y() { return this.ay; }
+  set(v, w) {
+    v.k = HEROES.some(h => h[0] === v.k) ? v.k : 'hero'; this.v = v;
+    if (this.ax < -50 || Math.abs(v.x - this.ax) + Math.abs(v.y - this.ay) > 2) { this.ax = v.x; this.ay = v.y; } // ilk konum ya da tünelden geçiş
+    this.dx = v.m ? v.fx : 0; this.dy = v.m ? v.fy : 0; this.face = [v.fx || 0, v.fy || 0];
+    this.c = ((Math.round(v.x) % w) + w) % w; this.r = Math.round(v.y);
+  }
+  update(dt) { const k = Math.min(1, dt * 12); this.ax += (this.v.x - this.ax) * k; this.ay += (this.v.y - this.ay) * k; }
+  draw(ctx, time, g) { this.figure(ctx, g.zmode ? g.zombified(this.v.k) : g.art.img[this.v.k], this.v.k, time * (g.zmode ? 9 : 13), 'rgba(124,255,107,.45)', { limp: g.zmode }); }
+}
+
+class Coop {
+  constructor(g) {
+    this.g = g; this.code = ''; this.players = {}; this.mates = {}; this.offs = []; this.clock = 0; this.zclock = 0;
+    $('#coop').addEventListener('click', () => this.open());
+    $('#lbNew').addEventListener('click', () => this.create());
+    $('#lbJoin').addEventListener('click', () => this.join($('#lbCode').value));
+    $('#lbStart').addEventListener('click', () => this.begin());
+    $('#lbShare').addEventListener('click', () => this.share());
+    $('#lbLeave').addEventListener('click', () => { this.leave(); this.render(); });
+    $('#lbClose').addEventListener('click', () => $('#lobby').classList.add('hide'));
+    const q = new URLSearchParams(location.search).get('oda');
+    if (q && /^[A-Za-z0-9]{4,6}$/.test(q)) { Store.set('zombiRoom', q.toUpperCase()); try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+  }
+  get rt() { const c = this.g.cloud; return c && c.user && c.profile ? c.rt : null; }
+  get on() { return !!this.code; }
+  get uid() { return this.g.cloud.user.uid; }
+  get host() { // etkin oyunculardan uid'i en küçük olan zombileri yönetir; o çıkınca sıradaki devralır
+    const ids = Object.keys(this.players), act = ids.filter(id => this.players[id].a);
+    return (act.length ? act : ids).sort()[0] === this.uid;
+  }
+  get cast() { const L = this.g.level; return Object.keys(this.mates).map(id => this.mates[id]).filter(m => m.v.a && m.v.L === L); }
+  ref(p) { return this.rt.D.ref(this.rt.db, 'rooms/' + this.code + (p ? '/' + p : '')); }
+  msg(t) { $('#lbMsg').textContent = t; }
+  pending() { // ?oda= bağlantısıyla gelindiyse giriş yapınca odaya gir
+    const q = Store.get('zombiRoom');
+    if (!q || !this.rt || this.on || this.g.state !== 'menu') return;
+    Store.set('zombiRoom', ''); this.open(); this.join(q);
+  }
+  open() {
+    $('#lobby').classList.remove('hide'); $('#lbLink').classList.add('hide'); this.msg(this.rt ? '' : 'Birlikte oynamak için önce Google ile giriş yap (menüdeki Giriş düğmesi).');
+    this.render();
+  }
+  render() {
+    const inRoom = this.on, list = $('#lbList'); list.textContent = '';
+    $('#lbTitle').textContent = inRoom ? 'Oda ' + this.code : 'Birlikte oyna';
+    ['#lbNew', '#lbCode', '#lbJoin'].forEach(q => $(q).classList.toggle('hide', inRoom));
+    ['#lbStart', '#lbShare', '#lbLeave'].forEach(q => $(q).classList.toggle('hide', !inRoom));
+    Object.keys(this.players).forEach(id => {
+      const li = document.createElement('li'), n = document.createElement('span'), i = document.createElement('small');
+      n.textContent = this.players[id].n; i.textContent = id === this.uid ? 'sen' : this.players[id].a ? 'oyunda' : 'hazır'; li.append(n, i); list.appendChild(li);
+    });
+  }
+  create() {
+    if (!this.rt) return this.open();
+    const g = this.g, A = 'ABCDEFGHJKLMNPRSTUVYZ23456789', d = g.screenDims();
+    let code = ''; for (let i = 0; i < 5; i++) code += A[Math.floor(Math.random() * A.length)];
+    this.code = code;
+    this.rt.D.set(this.ref('meta'), { s: Math.floor(Math.random() * 1e9), w: d.w, h: d.h, z: g.zpick ? 1 : 0, L: 1, st: 'lobby', by: this.uid })
+      .then(() => this.enter()).then(() => this.share(), () => { this.code = ''; this.msg('Oda kurulamadı, tekrar dene.'); this.render(); });
+  }
+  join(code) {
+    code = String(code || '').trim().toUpperCase();
+    if (!this.rt) return this.open();
+    if (!/^[A-Z0-9]{4,6}$/.test(code)) return this.msg('Oda kodunu yaz (ör. K7MZP).');
+    this.code = code;
+    this.rt.D.get(this.ref()).then(s => {
+      const v = s.val();
+      if (!v || !v.meta) throw 'yok';
+      if (Object.keys(v.p || {}).length >= 4) throw 'dolu';
+      return this.enter();
+    }).catch(e => { this.code = ''; this.msg(e === 'dolu' ? 'Oda dolu (en fazla 4 oyuncu).' : e === 'yok' ? 'Bu kodla oda bulunamadı.' : 'Odaya girilemedi, tekrar dene.'); this.render(); });
+  }
+  enter() {
+    const D = this.rt.D;
+    this.players = {}; this.mates = {}; this.kills = null; this.last = '';
+    return this.push().then(() => {
+      D.onDisconnect(this.ref('p/' + this.uid)).remove();
+      this.offs.push(D.onValue(this.ref('meta'), s => this.onMeta(s.val())));
+      this.offs.push(D.onValue(this.ref('p'), s => this.onPlayers(s.val() || {})));
+      this.offs.push(D.onValue(this.ref('z'), s => this.onZombies(s.val())));
+      this.offs.push(D.onValue(this.ref('kill'), s => this.onKill(s.val() || {})));
+      this.render();
+    });
+  }
+  leave() {
+    if (!this.on) return;
+    this.offs.forEach(f => f()); this.offs = []; if (this.eoff) this.eoff(); this.eoff = null;
+    if (this.rt) this.rt.D.remove(this.ref('p/' + this.uid)).catch(() => {});
+    this.code = ''; this.players = {}; this.mates = {};
+  }
+  begin() { if (this.meta) this.rt.D.update(this.ref('meta'), { st: 'play' }).catch(() => this.msg('Başlatılamadı, tekrar dene.')); }
+  share() {
+    const url = 'https://veysiabay.github.io/zombi-labirenti/?oda=' + this.code, box = $('#lbLink');
+    box.value = url; box.classList.remove('hide');
+    Duel.share(url, 'Zombi Labirenti\'nde benimle aynı anda oyna! Oda kodu: ' + this.code).then(m => { this.msg(m !== null ? m : 'Bağlantıyı basılı tutup kopyala, arkadaşına gönder. Oda kodu: ' + this.code); });
+  }
+  push() { // kendi konumum: değişmediyse 2 sn'de bir
+    const g = this.g, h = g.hero, a = ['play', 'ready', 'dying', 'clear', 'pmenu'].includes(g.state) ? 1 : 0;
+    const o = { n: g.cloud.profile.name, k: g.heroName, x: +h.x.toFixed(2), y: +h.y.toFixed(2), fx: h.face[0], fy: h.face[1], m: h.moving ? 1 : 0, s: g.score, L: g.level, a };
+    const key = JSON.stringify(o);
+    if (key === this.last && (this.quiet = (this.quiet || 0) + 1) < 20) return Promise.resolve();
+    this.last = key; this.quiet = 0;
+    return this.rt.D.set(this.ref('p/' + this.uid), o);
+  }
+  step(dt) { // her karede: diğerlerini kaydır, konumumu ve (yöneticiysem) zombileri yayınla
+    const g = this.g;
+    if (!this.rt) return;
+    Object.keys(this.mates).forEach(id => this.mates[id].update(dt));
+    if ((this.clock -= dt) <= 0) { this.clock = 0.1; this.push().catch(() => {}); }
+    if (!this.host) return;
+    if (g.state !== 'play') g.zombies.forEach(z => z.update(dt, g)); // bu cihazdaki oyuncu beklerken de zombiler diğerleri için yürür
+    if ((this.zclock -= dt) <= 0) {
+      this.zclock = 0.1;
+      const a = g.zombies.map(z => [g.maze.wrap(z.c), z.r, z.tc, z.tr, +z.t.toFixed(2), z.scared ? 1 : 0, z.wait > 0 ? 1 : 0].join(',')).join(';');
+      this.rt.D.set(this.ref('z'), { L: g.level, a }).catch(() => {});
+    }
+  }
+  onMeta(m) {
+    const g = this.g; this.meta = m;
+    if (!m) { this.leave(); this.msg('Oda kapandı.'); return this.render(); }
+    if (m.st === 'play' && g.state === 'menu') g.startNet(m);
+  }
+  onPlayers(v) {
+    this.players = v;
+    const w = this.g.maze.w;
+    Object.keys(this.mates).forEach(id => { if (!v[id]) delete this.mates[id]; });
+    Object.keys(v).forEach(id => { if (id !== this.uid) (this.mates[id] = this.mates[id] || new Mate()).set(v[id], w); });
+    this.render();
+  }
+  onZombies(v) { // yönetici değilsem zombilerin yerini yöneticiden al
+    const g = this.g;
+    if (!v || this.host || v.L !== g.level || !g.zombies || typeof v.a !== 'string') return;
+    v.a.split(';').forEach((q, i) => {
+      const z = g.zombies[i], n = q.split(',').map(Number);
+      if (!z || n.length < 7) return;
+      z.c = n[0]; z.r = n[1]; z.tc = n[2]; z.tr = n[3]; z.t = n[4]; z.dx = Math.sign(n[2] - n[0]); z.dy = Math.sign(n[3] - n[1]); z.scared = !!n[5]; z.wait = n[6] ? 1 : 0;
+    });
+  }
+  onKill(v) { // başka oyuncu korkmuş zombiyi vurdu: yönetici onu kafese yollar
+    const g = this.g, old = this.kills; this.kills = v;
+    if (!old || !this.host || !g.zombies) return;
+    Object.keys(v).forEach(i => { const z = g.zombies[+i]; if (z && v[i] !== old[i]) { z.reset(); z.wait = 2.5; } });
+  }
+  kill(i) { this.rt.D.set(this.ref('kill/' + i), Date.now()).catch(() => {}); }
+  eat(c, r) { const g = this.g; this.rt.D.set(this.ref('eat/' + g.level + '/' + (r * g.maze.w + g.maze.wrap(c))), this.uid).catch(() => {}); }
+  watch(L) { // bu bölümde başkalarının yediği beyinler bende de kaybolur
+    if (this.eoff) this.eoff();
+    this.eoff = this.rt.D.onChildAdded(this.ref('eat/' + L), s => {
+      const g = this.g, m = g.maze, i = +s.key, c = i % m.w, r = Math.floor(i / m.w);
+      if (s.val() === this.uid || g.level !== L) return;
+      const t = m.eat(c, r);
+      if (t === 'o') { g.snd.power(); g.power(); g.fx.burst((c + 0.5) * T, (r + 0.5) * T, '#ffcf3f', 12, 90); }
+    });
+  }
+  level() { if (this.meta && this.meta.L < this.g.level) this.rt.D.update(this.ref('meta'), { L: this.g.level }).catch(() => {}); }
+}
+
 class Game {
   constructor(art) {
     this.art = art; this.skins = {}; this.zskin = {};
@@ -1334,8 +1520,8 @@ class Game {
     this.cv = $('#c'); this.ctx = this.cv.getContext('2d'); this.scene = new Scene(this.ctx);
     this.snd = new Sound(); this.fx = new FX(); this.ads = (NATIVE ? new AdMobAds() : new Ads()); this.board = new Board();
     $('#name').value = Store.get('zombiName') || ''; this.renderBoard(); this.renderAccount();
-    const hook = () => { this.cloud = window.ZCloud; FriendsUI.pending(); this.cloud.on(k => { this.panel.invite(); this.renderAccount(); this.renderInbox(); this.panel.render(); if (k !== 'social') this.refreshBoard(); }); };
-    this.panel = new FriendsUI(this);
+    const hook = () => { this.cloud = window.ZCloud; FriendsUI.pending(); this.cloud.on(k => { this.panel.invite(); this.coop.pending(); this.renderAccount(); this.renderInbox(); this.panel.render(); if (k !== 'social') this.refreshBoard(); }); };
+    this.panel = new FriendsUI(this); this.coop = new Coop(this);
     this.story = new Story(this); this.cmap = new CityMap(this);
     if (window.ZCloud) hook(); else addEventListener('zcloud', hook);
     this.best = +Store.get('zombiBest') || 0;
@@ -1363,6 +1549,7 @@ class Game {
     const L = this.level, pl = this.place, f = this.floorNo, w = this.wave, saga = SAGA[this.zmode ? 'zombie' : 'human'], S = this.story;
     const lines = f === 1 ? (w ? (pl.i ? null : saga.again) : saga.places[pl.i].in) : (w ? null : saga.places[pl.i]['f' + f]);
     const scene = () => S.part(w + ':' + pl.i + ':' + f, lines, pl.name + (f > 1 ? ' · Kat ' + f : ''), () => this.ready());
+    if (this.coop.on) return this.ready(); // birlikte oynarken sahneler herkesi bekletmesin
     if (f > 1 || this.duel) return scene();
     const map = () => this.cmap.show(pl, scene);
     if (L === 1) return map();
@@ -1375,10 +1562,32 @@ class Game {
     this.hero = new Hero(this.maze.start);
     const count = Math.min(8, 2 + Math.floor((this.level - 1) / 5) + (this.maze.w >= 31 ? 1 : 0)); // geniş ekranda +1 zombi // 2 zombiyle başlar, her 5 bölümde +1 (en fazla 8)
     this.zombies = Array.from({ length: count }, (_, i) => new Zombie(this.maze.spawns[i % this.maze.spawns.length], i, this.level));
-    this.fright = 0; this.combo = 0; this.powers = new Powers();
+    this.fright = 0; this.combo = 0; this.safe = 0; this.powers = new Powers();
+    if (this.coop && this.coop.on) this.coop.watch(this.level);
     if (this.k) this.fit(); // haritanın boyutu değişebilir
   }
+  startNet(m) { // odadaki herkes aynı tohumla aynı labirentte başlar
+    if (!(m.w >= 15 && m.w <= 99 && m.w % 4 === 3) || m.h !== MazeGen.H) return;
+    this.snd.unlock(); this.player = this.cloud.profile.name; this.duel = null;
+    this.score = 0; this.lives = 3;
+    this.seed = m.s; this.dims = { w: m.w, h: m.h }; this.zmode = !!m.z; this.level = m.L || 1;
+    this.loadLevel(); this.landscape();
+    ['#lobby', '#menu', '#over'].forEach(q => $(q).classList.add('hide'));
+    this.ready();
+  }
+  prey(z) { // zombinin kovaladığı en yakın oyuncu (birlikte oynarken odadakiler dahil)
+    let best = null, d = 1e9;
+    (this.state === 'play' ? [this.hero] : []).concat(this.coop.cast).forEach(p => { const k = Math.hypot(p.x - z.x, p.y - z.y); if (k < d) { d = k; best = p; } });
+    return best;
+  }
+  tag(ctx, e, name) { // birlikte oynarken karakterin üstünde oyuncu adı
+    ctx.save(); ctx.font = '600 8px Fredoka, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const w = ctx.measureText(name).width + 8, x = e.px, y = e.py - T * 1.2;
+    ctx.fillStyle = 'rgba(0,0,0,.62)'; ctx.fillRect(x - w / 2, y - 6, w, 12);
+    ctx.fillStyle = e === this.hero ? '#ffcf3f' : '#7cff6b'; ctx.fillText(name, x, y); ctx.restore();
+  }
   start() {
+    this.coop.leave();
     this.snd.unlock();
     const prof = this.cloud && this.cloud.profile;
     this.player = prof ? prof.name : ($('#name').value.trim() || 'Oyuncu').slice(0, 12); Store.set('zombiName', this.player);
@@ -1404,8 +1613,12 @@ class Game {
     const t = this.maze.eat(c, r);
     if (!t) return;
     const x = this.hero.px, y = this.hero.py;
+    if (this.coop.on) this.coop.eat(c, r);
     if (t === '.') { this.addScore(10); this.snd.eat(); this.fx.burst(x, y, '#ff8fb1', 3, 40); return; }
     this.addScore(50, x, y - 10); this.snd.power(); this.fx.burst(x, y, '#ffcf3f', 16, 110);
+    this.power();
+  }
+  power() { // silah / kalp: zombiler korkar (birlikte oynarken kim alırsa herkes için)
     this.fright = (this.level === 1 ? 10 : Math.max(4, 9 - this.level)) * this.perk('gun'); this.combo = 0;
     this.zombies.filter(z => z.wait <= 0 && !z.inPen(this.maze)).forEach(z => { z.scared = true; z.reverse(); });
   }
@@ -1415,6 +1628,7 @@ class Game {
     this.hero.update(dt, this);
     this.powers.update(dt, this);
     this.zombies.forEach(z => z.update(dt, this));
+    if (this.safe > 0) { this.safe -= dt; return; } // yeniden doğunca kısa koruma (birlikte oynarken zombiler sıfırlanmaz)
     for (const z of this.zombies) {
       if (z.wait > 0 || Math.hypot(z.x - this.hero.x, z.y - this.hero.y) > 0.7) continue;
       if (!z.scared && (this.powers.active('ghost') || this.powers.active('bolt'))) continue; // görünmez ya da donmuşken zarar yok
@@ -1422,6 +1636,7 @@ class Game {
         this.addScore(200 << this.combo, z.px, z.py - 10); this.combo++;
         this.snd.shot(); this.fx.burst(z.px, z.py, '#7cff6b', 24, 150); this.shake = 0.15;
         z.reset(); z.wait = 2.5;
+        if (this.coop.on && !this.coop.host) this.coop.kill(this.zombies.indexOf(z));
         continue;
       }
       this.lives--; this.state = 'dying'; this.timer = 1.4; this.shake = 0.45;
@@ -1432,10 +1647,12 @@ class Game {
   }
   update(dt) {
     this.fx.update(dt);
+    if (this.coop.on && this.state !== 'menu') this.coop.step(dt);
     if (this.shake > 0) this.shake -= dt;
     if (this.state === 'play') return this.tick(dt);
     if (!['ready', 'dying', 'clear'].includes(this.state) || (this.timer -= dt) > 0) return;
     if (this.state === 'ready') { this.state = 'play'; this.fresh = false; }
+    else if (this.state === 'clear' && this.coop.on) { this.level++; this.loadLevel(); this.coop.level(); this.ready(); } // birlikte: reklamsız, herkes aynı anda geçer
     else if (this.state === 'clear') { this.state = 'ad'; this.ads.interstitial().then(() => { this.level++; this.loadLevel(); this.enter(); }); } // bölüm arası reklam (sağlayıcı yoksa beklemeden geçer)
     else if (this.lives > 0) this.respawn();
     else this.offer(); // 3 can da bitince reklam teklifi
@@ -1450,7 +1667,7 @@ class Game {
     }
     this.addScore(10 * n, h.px, h.py - 24);
   }
-  respawn() { this.hero.reset(); this.zombies.forEach(z => z.reset()); this.fright = 0; this.powers.clear(); this.ready(); }
+  respawn() { this.hero.reset(); if (this.coop.on) this.safe = 2; else this.zombies.forEach(z => z.reset()); this.fright = 0; this.powers.clear(); this.ready(); }
   offer() {
     this.state = 'offer';
     $('#offer').classList.remove('hide');
@@ -1498,10 +1715,11 @@ class Game {
     this.maze.drawItems(ctx, time, this.brain, this.zmode);
     this.powers.draw(ctx, time);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    const cast = (this.state === 'dying' ? [] : this.zombies.slice()).concat(this.hero);
+    const cast = (this.state === 'dying' ? [] : this.zombies.slice()).concat(this.hero, this.coop.cast);
     cast.sort((a, b) => a.py - b.py).forEach(e => e.draw(ctx, time, this)); // önde olan üstte çizilir
     ctx.globalAlpha = this.state === 'clear' ? 0.55 + 0.45 * Math.abs(Math.cos(time * 9)) : 1;
     ctx.drawImage(this.tops, 0, 0, W, H); ctx.globalAlpha = 1; // duvar tepeleri karakterlerin ayaklarını örter: derinlik
+    if (this.coop.on) [this.hero].concat(this.coop.cast).forEach(e => this.tag(ctx, e, e === this.hero ? this.player : e.v.n));
     this.fx.draw(ctx); this.light(ctx);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (this.zmode) this.vision(ctx, this.cv.width, this.cv.height, time); else ctx.drawImage(this.scene.vig, 0, 0);
@@ -1602,6 +1820,7 @@ class Game {
   closeMenu() { if (this.state !== 'pmenu') return; this.panel.close(); $('#pmenu').classList.add('hide'); this.state = this.back; }
   home() { // oyundan çık: skoru kaydet, ana menüye dön
     if (this.state !== 'over' && this.score > 0) this.record();
+    this.coop.leave(); $('#lobby').classList.add('hide');
     ['#pmenu', '#over', '#offer', '#story', '#cmap', '#friends'].forEach(q => $(q).classList.add('hide'));
     this.story.done = null; this.cmap.done = null;
     this.state = 'menu'; this.score = 0; this.lives = 3; this.setup();
@@ -1697,6 +1916,8 @@ class Game {
     $('#sound').addEventListener('click', () => { this.snd.unlock(); this.snd.toggle(); this.syncSound(); });
     addEventListener('keydown', e => {
       if (e.target.tagName === 'INPUT' && e.key !== 'Enter') return; // ad yazarken oyun tuşlarını yok say
+      if (e.target.id === 'lbCode') { this.coop.join(e.target.value); return; }
+      if (!$('#lobby').classList.contains('hide')) return;
       const key = e.key.length === 1 ? e.key.toLowerCase() : e.key, d = KEYS[key];
       if (d) { e.preventDefault(); this.steer(d); }
       else if (key === 'p') this.togglePause();
