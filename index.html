@@ -1282,7 +1282,8 @@ class Boss extends Zombie { // iri zombi: zorluğa göre canı ve hızı artar; 
     if (!im) return super.draw(ctx, time, g);
     const sk = this.skin || (this.skin = { base: im, scared: Boss.tint(im, '#4d7dff', 0.55), flash: Boss.tint(im, '#ffffff', 0.75) });
     const img = this.scared ? (g.fright < 2 && Math.floor(time * 6) % 2 ? sk.flash : sk.scared) : sk.base, X = this.px, Y = this.py + T * 0.4;
-    ctx.save(); ctx.translate(X, Y); ctx.scale(1.7, 1.7); ctx.translate(-X, -Y); // normal zombiden iri
+    ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.ellipse(X, Y, T * 0.5, T * 0.16, 0, 0, 7); ctx.fill(); // yere basma gölgesi
+    ctx.translate(X, Y); ctx.scale(1.35, 1.35); ctx.translate(-X, -Y); // normal zombiden iri
     this.figure(ctx, img, 'boss', this.ph, this.scared ? 'rgba(77,125,255,.6)' : 'rgba(255,40,40,.8)', { shake: this.scared, limp: !this.scared && !g.zmode });
     ctx.restore();
   }
@@ -2050,9 +2051,10 @@ class Game {
     if (!this.coop.on) this.store.draw(ctx, time);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     const cast = (this.state === 'dying' ? [] : this.zombies.slice()).concat(this.hero, this.coop.cast, this.civs || []);
-    cast.sort((a, b) => a.py - b.py).forEach(e => e.draw(ctx, time, this)); // önde olan üstte çizilir
+    cast.sort((a, b) => a.py - b.py).forEach(e => { if (!e.boss) e.draw(ctx, time, this); }); // önde olan üstte çizilir
     ctx.globalAlpha = this.state === 'clear' ? 0.55 + 0.45 * Math.abs(Math.cos(time * 9)) : 1;
     ctx.drawImage(this.tops, 0, 0, W, H); ctx.globalAlpha = 1; // duvar tepeleri karakterlerin ayaklarını örter: derinlik
+    if (this.boss && this.state !== 'dying') this.boss.draw(ctx, time, this); // iri boss duvarların altında kesilmesin: en üstte
     if (this.coop.on) [this.hero].concat(this.coop.cast).forEach(e => this.tag(ctx, e, e === this.hero ? this.player : e.v.n));
     this.fx.draw(ctx); this.light(ctx);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
