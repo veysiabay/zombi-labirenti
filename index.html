@@ -52,6 +52,7 @@ body{background:#050c09 radial-gradient(120% 80% at 50% 0%,#1b4a30 0%,#0b1d14 45
 #storyTitle{margin:0;color:#7cff6b;letter-spacing:.1em;font-size:13px;text-transform:uppercase}
 .story .ln{animation:lnIn .35s ease-out}
 .story .ln.old{opacity:.45}
+.story .ln img.boss{object-fit:contain;background:#2a0d0d;border-color:#ff3b3b}
 @keyframes lnIn{from{opacity:0;transform:translateY(8px)}}
 #storySkip{padding:6px 14px;font-size:13px}
 #cmap{z-index:12;gap:8px;padding:10px}
@@ -377,7 +378,7 @@ if (CFG.apiKey) {
         this.wstop = F.onSnapshot(ref, { includeMetadataChanges: true }, d => { // sunucu onayı da gelsin
           if (d.metadata.hasPendingWrites) return;
           if (d.exists()) return cb(d.data());
-          F.setDoc(ref, { pts: 0, min: 0, days: 1, dayAt: F.serverTimestamp(), own: {}, wear: '', op: 'new', k: '', at: F.serverTimestamp() }).catch(() => cb(null));
+          F.setDoc(ref, { pts: 0, min: 0, bk: 0, days: 1, dayAt: F.serverTimestamp(), own: {}, wear: '', op: 'new', k: '', at: F.serverTimestamp() }).catch(() => cb(null));
         }, () => cb(null));
       }
       saveWallet(w, newDay) { return F.setDoc(F.doc(db, 'wallets', this.user.uid), Object.assign({}, w, { at: F.serverTimestamp(), dayAt: newDay ? F.serverTimestamp() : w.dayAt })); }
@@ -477,32 +478,32 @@ const SAGA = {
     places: [
       { in: [['radio', 'Burası Sıfır İstasyonu. Karantina hattı kapandı. Hayatta kalan varsa beni dinlesin…'], ['hero', 'Şehir mühürlenmiş! Maya, o gece taşıdığım paketin içinde ne vardı?'], ['maya', 'Bir örnek, Kaan. Salgının ilk örneği. Panzehiri ancak onunla tamamlayabilirim.'], ['marcus', 'O hâlde plan basit: Her bölgeden enfekte örnek topluyoruz, Maya panzehiri bitiriyor.'], ['radio', 'Yedi bölge, yedi örnek. Son durak Sıfır İstasyonu. Vaktiniz daralıyor.'], ['maya', 'Beyinleri topla. İçlerindeki doku, panzehirin bir parçası.']],
         f2: [['marcus', 'Sokak lambaları söndükçe sürü yaklaşıyor. Hızlı ol.'], ['hero', 'Bu sokakları gözüm kapalı bilirim. Arka yoldan geçeriz.']],
-        f3: [['maya', 'Son sokak. Örnek kabı neredeyse doldu.'], ['marcus', 'Kuzeyde hastanenin ışıkları yanıyor. Jeneratörü hâlâ çalışıyor olmalı.']],
-        out: [['maya', 'İlk örnek tamam. Ama tek başına işe yaramaz; doku kayıtları lazım.'], ['marcus', 'Kayıtlar nerede?'], ['maya', 'Hastanenin bodrumunda… Orada çalışmıştım.'], ['hero', 'Bunu ilk defa söylüyorsun, Maya.']] },
+        f3: [['maya', 'Son sokak. Örnek kabı neredeyse doldu.'], ['marcus', 'Barikatın başında biri var. Üniforması yırtık ama yeleği hâlâ üstünde.'], ['hero', 'O yelek… Emre. Çocukluk arkadaşım. O gece barikatı benim için açan oydu.'], ['hero', '"Git Kaan, ben buradayım" dedi. Arkamdan sürüyü tek başına durdurdu.'], ['boss', 'Kim… var orada… Barikat… kapalı… kimse… geçmeyecek…'], ['maya', 'Seni tanımıyor, Kaan. Artık yalnızca emri hatırlıyor.'], ['hero', 'O zaman bu sefer ben onu durduracağım. Sözüm olsun, Emre.'], ['marcus', 'Silahı al, defalarca vurman gerekecek. Kuzeyde hastanenin ışıkları yanıyor; sonra oraya.']],
+        out: [['hero', 'Emre yere çöktü. Yeleğinin cebinde bir fotoğraf: ikimiz, on yaşında, bu sokakta.'], ['marcus', 'Onu sen öldürmedin, Kaan. Salgın öldürdü. Sen sadece uyuttun.'], ['maya', 'İlk örnek tamam. Ama tek başına işe yaramaz; doku kayıtları lazım.'], ['marcus', 'Kayıtlar nerede?'], ['maya', 'Hastanenin bodrumunda… Orada çalışmıştım.'], ['hero', 'Bunu ilk defa söylüyorsun, Maya.']] },
       { in: [['radio', 'Hastaneye hoş geldiniz. Kayıtlar bodrumda; Maya yerini bilir.'], ['marcus', 'Bu ses bizi nereden tanıyor?'], ['maya', 'Bilmiyorum. Ama haklı: arşiv en alt katta.'], ['hero', 'Koridorlar yatak dolu. Hastalar… hâlâ hareket ediyor.'], ['maya', 'Onlar artık hasta değil. Örnekleri al, durma.']],
         f2: [['hero', 'Bu yatağın etiketinde senin imzan var, Maya.'], ['maya', 'Deney gönüllüleriydi. Hepsi kâğıt imzaladı.'], ['marcus', 'Gönüllü… Burada kimse gönüllü gibi durmuyor.']],
-        f3: [['marcus', 'Bodrum kapısı açık. Biri bizden önce gelmiş.'], ['maya', 'Ya da hiç kapanmamış.']],
-        out: [['maya', 'Kayıtları buldum. Dozu biri değiştirmiş; formül benim ama sayılar değil.'], ['marcus', 'Kim değiştirdi?'], ['maya', 'Kaydın devamı garın emanet dolabında. Kaan, oraya paket götürmüştün.'], ['hero', 'O gece… evet. Tren kalkmadan 14 numaralı dolaba bıraktım.']] },
+        f3: [['marcus', 'Bodrum kapısı açık. Biri bizden önce gelmiş.'], ['maya', 'Ya da hiç kapanmamış.'], ['hero', 'Bu koridoru hatırlıyorum. Annem son haftasını burada, 214 numaralı odada geçirdi.'], ['maya', 'Doktoru kimdi?'], ['hero', 'Başhekim Selim Bey. Her gece nöbetten sonra annemin başında beklerdi. "Onu bırakmayacağım" demişti.'], ['hero', 'Annem öldüğü sabah elimi tutup ağladı. O günden beri buraya adım atmadım.'], ['boss', 'Hastalarım… yataklarına… dönsün… Kimse… taburcu… olmayacak…'], ['maya', 'Hâlâ hastalarını çağırıyor! Belli aralıklarla yenisi yataktan kalkıyor.'], ['marcus', 'Onun çağırdıkları zayıf, tek atışta düşerler. Ama asıl hedef Başhekim.'], ['hero', 'Bu sefer ben sizi bırakmayacağım, hocam.']],
+        out: [['hero', 'Cebinden annemin hasta bilekliği çıktı. Bunca yıl saklamış.'], ['maya', 'Kurtaramadığı hastayı hiç unutmamış.'], ['hero', 'Ben de unutmadım hocam. Teşekkür ederim.'], ['maya', 'Kayıtları buldum. Dozu biri değiştirmiş; formül benim ama sayılar değil.'], ['marcus', 'Kim değiştirdi?'], ['maya', 'Kaydın devamı garın emanet dolabında. Kaan, oraya paket götürmüştün.'], ['hero', 'O gece… evet. Tren kalkmadan 14 numaralı dolaba bıraktım.']] },
       { in: [['hero', 'Burası benim rotamdı. Her gece 02.10 treni, her gece aynı dolap.'], ['radio', 'Son tren 02.14\'te kalktı. Kapılar o an açıldı.'], ['marcus', '02.14… Salgının başladığı dakika.'], ['maya', 'Tren şehir dışına çıkamadı. Vagonlar hâlâ perondaysa örnekler orada.'], ['hero', 'Ben alırım. Siz arkamı kollayın.']],
         f2: [['marcus', 'Vagonların içi boş… ama kapılar içeriden kilitlenmiş.'], ['hero', 'Kaçmaya çalışmışlar. Yetişememişler.']],
-        f3: [['hero', 'Dolap 14! Anahtar hâlâ bende.'], ['maya', 'Aç, Kaan. Ne görürsen gör.']],
-        out: [['hero', 'Dolapta bir zarf var. Teslim alan: "M." Gönderen: Sıfır İstasyonu.'], ['marcus', 'M… Maya ya da Marcus.'], ['maya', 'Zarfta bir metro planı var; laboratuvara giden eski hat.'], ['hero', 'Yani o paketi taşırken ikinizden biri için çalışıyormuşum.']] },
+        f3: [['hero', 'Dolap 14 perondaki son vagonun karşısında. Ama önünde biri var.'], ['marcus', 'Kondüktör şapkası… elinde hâlâ bilet zımbası.'], ['hero', 'Rıza Amca. Her gece 02.10 treninde termostan bana çay doldururdu. "Oğlum, sen de benim yolcumsun" derdi.'], ['hero', 'O gece kapıları o kilitledi. Yolcular içeride güvende olsun diye… kendisi dışarıda kaldı.'], ['boss', 'Biletler… lütfen… Tren… kalkmıyor… kimse… inmesin…'], ['maya', 'Hâlâ yolcularını koruyor, Kaan. Senden bile.'], ['hero', 'Son bileti ben keseceğim, amca. Anahtar hâlâ bende; sonra dolabı açarız.']],
+        out: [['hero', 'Zımbasının yanında bir bilet var: "Kaan — ücretsiz, ömür boyu."'], ['marcus', 'Seni gerçekten oğlu gibi görmüş.'], ['hero', 'Dolapta bir zarf var. Teslim alan: "M." Gönderen: Sıfır İstasyonu.'], ['marcus', 'M… Maya ya da Marcus.'], ['maya', 'Zarfta bir metro planı var; laboratuvara giden eski hat.'], ['hero', 'Yani o paketi taşırken ikinizden biri için çalışıyormuşum.']] },
       { in: [['marcus', 'Tünellerde ses yankılanır. Konuşmayın, yürüyün.'], ['hero', 'Bu hattı kestirme diye kullanırdım. Bir yerinde servis kapısı var.'], ['radio', 'Kırmızı hat, kuzey ayrımı. Sizi bekliyorum.'], ['maya', 'Ses bizi bir yere çekiyor. Tuzak olabilir.'], ['marcus', 'Tuzaksa da tek yol bu.']],
         f2: [['hero', 'Bir vagon raydan çıkmış. Kapısını zorlayın!'], ['marcus', 'Geri çekil, Kaan. İçeride sürü var.']],
-        f3: [['maya', 'Servis kapısının üstünde bir kod: 0214.'], ['marcus', 'Yine aynı saat. Bu tesadüf olamaz.']],
-        out: [['marcus', 'Tünelin sonunda bir hangar planı var. Havalimanı.'], ['maya', 'Örnekler şehir dışına uçakla çıkarılacakmış.'], ['marcus', 'Ve ben o uçuşu durdurmakla görevliydim. Emri reddettim.'], ['hero', 'Neden?'], ['marcus', 'Çünkü emir, uçağı yolcularıyla birlikte pistte kilitlemekti.']] },
+        f3: [['maya', 'Servis kapısının üstünde bir kod: 0214.'], ['marcus', 'Yine aynı saat. Bu tesadüf olamaz.'], ['hero', 'Kabinin ışığı yanıyor. Bu hatta son seferi yapan makinist…'], ['hero', 'Babam. Yirmi yıl kırmızı hatta tren sürdü. O gece "son sefer, kahvaltıda görüşürüz" dedi.'], ['hero', 'Kahvaltıyı hazırladım, bekledim. Hiç gelmedi. Treni yolcuları indirmek için tünelin ortasında durdurmuş.'], ['boss', 'Durak… kırmızı hat… Kaan… kahvaltı… soğumasın…'], ['marcus', 'Adını söyledi! İçinde bir parça hâlâ hatırlıyor.'], ['hero', 'Biliyorum baba. Masayı ben toplarım. Sen artık dinlen.']],
+        out: [['hero', 'Elinde sefer defteri vardı. Son satır: "Yolcular tahliye edildi. Oğlum, geç kalacağım."'], ['maya', 'Bir kişiyi bile geride bırakmamış.'], ['hero', 'Hep öyleydi.'], ['marcus', 'Tünelin sonunda bir hangar planı var. Havalimanı.'], ['maya', 'Örnekler şehir dışına uçakla çıkarılacakmış.'], ['marcus', 'Ve ben o uçuşu durdurmakla görevliydim. Emri reddettim.'], ['hero', 'Neden?'], ['marcus', 'Çünkü emir, uçağı yolcularıyla birlikte pistte kilitlemekti.']] },
       { in: [['radio', 'Pist 2, hangar 7. Kayıt orada, Marcus. Unuttuğun gece.'], ['marcus', 'Bu ses… o gece telsizde duyduğum sesin aynısı.'], ['hero', 'Terminal bomboş. Bavullar hâlâ bantta dönüyor.'], ['maya', 'Bekleme salonunu geçmeliyiz; hangar arkada.'], ['marcus', 'Bu sefer kimseyi geride bırakmayacağım.']],
         f2: [['hero', 'Kalkış panosu donmuş: 02.14 — İPTAL.'], ['maya', 'Uçak hiç kalkmamış… Seni dinlemişler, Marcus.']],
-        f3: [['marcus', 'Hangar 7. Kara kutu burada.'], ['hero', 'Kaydı oynat.']],
-        out: [['marcus', 'Kayıtta kendi sesim var: "Kapıları açın, insanlar kaçsın!" Kilitleri ben açtırmışım.'], ['maya', 'İnsanları kurtarmak için… ama salgın da onlarla birlikte yayıldı.'], ['hero', 'Kimse kötü niyetli değildi. Ama hepimiz bir parça suçluyuz.'], ['radio', 'Son örnek limanda. Gemi kalkmadan yetişin.']] },
+        f3: [['marcus', 'Hangar 7. Kara kutu burada… ama kokpitte biri var.'], ['hero', 'Kaptan apoletleri… Bu Elif. Ablam.'], ['hero', 'O gece ilk uçuşunu yapacaktı. Uğurlamaya gelecektim, söz vermiştim. Paketi teslim etmek için gelmedim.'], ['maya', 'Kaan…'], ['hero', 'Son mesajı: "Gelmedin ama olsun, dönünce anlatırım." Hiç dönemedi.'], ['boss', 'Kalkış… izni… bekleniyor… Kaan… geldin mi…'], ['hero', 'Geldim abla. Geç kaldım ama geldim.'], ['marcus', 'Onu indir, sonra kaydı oynatırız.']],
+        out: [['hero', 'Koltuğunda benim fotoğrafım vardı. Arkasında: "Bir dahaki uçuşa sen de gel."'], ['maya', 'Bir dahaki uçuş olacak, Kaan. Şehri kurtarırsak.'], ['marcus', 'Kayıtta kendi sesim var: "Kapıları açın, insanlar kaçsın!" Kilitleri ben açtırmışım.'], ['maya', 'İnsanları kurtarmak için… ama salgın da onlarla birlikte yayıldı.'], ['hero', 'Kimse kötü niyetli değildi. Ama hepimiz bir parça suçluyuz.'], ['radio', 'Son örnek limanda. Gemi kalkmadan yetişin.']] },
       { in: [['marcus', 'Konteynerlerin arası labirent gibi. Yakın durun.'], ['maya', 'Gemide soğutulmuş son örnek var. Onsuz panzehir eksik kalır.'], ['hero', 'Konteynerlerin üstünde de aynı işaret: Sıfır.'], ['radio', 'İskele 3. Acele edin; sis yükseliyor.'], ['marcus', 'Sis zombilerin işine yarar, bizim değil.']],
         f2: [['hero', 'Şu konteyner açık… içi laboratuvar gibi döşenmiş.'], ['maya', 'Seyyar laboratuvar. Bunu ben tasarlamıştım.']],
-        f3: [['marcus', 'Gemi iskelede, rampa inik!'], ['maya', 'Soğutucu kasayı bul, gerisini bana bırak.']],
-        out: [['maya', 'Yedi örnek tamam. Panzehir hazır… ama sabitleyici yok.'], ['hero', 'Nerede?'], ['maya', 'Sıfır İstasyonu\'nda. Radyonun yayın yaptığı yerde.'], ['marcus', 'Sonunda o sesin sahibiyle yüz yüze geleceğiz.']] },
+        f3: [['marcus', 'Gemi iskelede, rampa inik!'], ['hero', 'O gemi "Nuri Reis". Dedemin gemisi. Bana yüzmeyi bu iskelede öğretmişti.'], ['hero', 'Yıllardır aramadım. "Bir gün gelirim dede" deyip durdum. O gün hiç gelmedi.'], ['boss', 'Halatları… çözün… Fırtına… geliyor… Torunum… gemide mi…'], ['maya', 'Seni arıyor, Kaan. Sisin içinde hâlâ seni arıyor.'], ['hero', 'Buradayım dede. Bu sefer ben geldim.'], ['maya', 'Soğutucu kasa güvertede. Önce onu durdurmalıyız, gerisini bana bırak.']],
+        out: [['hero', 'Dümende küçük bir oyuncak gemi buldum. Yedi yaşımda ona ben vermiştim.'], ['marcus', 'Onu hiç yanından ayırmamış.'], ['maya', 'Yedi örnek tamam. Panzehir hazır… ama sabitleyici yok.'], ['hero', 'Nerede?'], ['maya', 'Sıfır İstasyonu\'nda. Radyonun yayın yaptığı yerde.'], ['marcus', 'Sonunda o sesin sahibiyle yüz yüze geleceğiz.']] },
       { in: [['radio', 'Sonunda geldiniz. Sesimi hâlâ tanımadınız mı?'], ['maya', '…Bu benim sesim. O geceden kalma bir kayıt.'], ['hero', 'Nasıl yani? Bizi buraya sen mi çağırdın?'], ['maya', 'Salgından önce bir kayıt bırakmışım: "Bir şey olursa ekibi buraya getir." Hatırlamıyordum.'], ['marcus', 'Hafızanı silen deneyin kendisi miydi?'], ['maya', 'Deneyin amacı buydu: hafızayı silip geri getirmek. İlk denek bendim.']],
         f2: [['hero', 'Duvarda bizim fotoğrafımız var. Üçümüz… gülümsüyoruz.'], ['marcus', 'Bir zamanlar gerçekten ekiptik.']],
-        f3: [['maya', 'Ana kontrol odası. Sabitleyici burada.'], ['radio', 'Panzehiri antenden yayınlayın. Tüm şehre.']],
-        out: [['maya', 'Panzehir antenden şehre yayılıyor!'], ['marcus', 'Zombiler duruyor… Bazıları yere çöküyor, bazıları ağlıyor.'], ['hero', 'İnsanlar geri dönüyor!'], ['maya', 'Ama sürü dalgalar hâlinde geliyor. Bitmedi; şehri baştan taramalıyız.'], ['radio', 'Yeni Dalga başladı. Sinyali kaybetmeyin.']] },
+        f3: [['maya', 'Ana kontrol odası. Sabitleyici burada.'], ['marcus', 'İçeride biri var. Kayıtlarda adı "Hasta Sıfır".'], ['maya', 'Deniz… Laboratuvarda asistanımdı. Örneğe ilk dokunan oydu.'], ['hero', 'Deniz mi? O paketi bana o gece Deniz verdi. "Geç kalma, sabah kahvaltı bizde" dedi. Nişanlımdı.'], ['hero', 'Paketin içinde ne olduğunu biliyormuş. Beni yollamış ki şehir dışına çıkıp kurtulayım.'], ['boss', 'Kaan… paketi… teslim ettin mi… Geç… kalma…'], ['maya', 'Sabitleyici onun kanında. Başka yolu yok, Kaan.'], ['hero', 'Teslim ettim, Deniz. Şimdi seni eve götüreceğim.'], ['radio', 'Panzehiri antenden yayınlayın. Tüm şehre.']],
+        out: [['hero', 'Deniz\'in kolyesi avucumda. Son anda gülümsedi sanki.'], ['maya', 'Onun sayesinde şehir yaşayacak, Kaan.'], ['maya', 'Panzehir antenden şehre yayılıyor!'], ['marcus', 'Zombiler duruyor… Bazıları yere çöküyor, bazıları ağlıyor.'], ['hero', 'İnsanlar geri dönüyor!'], ['maya', 'Ama sürü dalgalar hâlinde geliyor. Bitmedi; şehri baştan taramalıyız.'], ['radio', 'Yeni Dalga başladı. Sinyali kaybetmeyin.']] },
     ],
   },
   zombie: {
@@ -511,31 +512,31 @@ const SAGA = {
     places: [
       { in: [['me', 'Kalbim… hâlâ atıyor. Ama açlık daha güçlü.'], ['radio', 'Enfeksiyon eşiği aşıldı. Kalbini kaybetme.'], ['me', 'Bu sokaklar… evim buradaydı. Neden hatırlayamıyorum?'], ['radio', 'Beyinleri topla; anıların onlarda. Sesimi izle, Sıfır İstasyonu\'na gel.']],
         f2: [['h0', 'Bu o… ama artık değil. Ateş serbest!'], ['me', 'Beni tanımıyorlar mı?']],
-        f3: [['me', 'Bir anı… laboratuvar, alarm, kâğıtta bir imza. Benim mi?']],
+        f3: [['me', 'Bir anı… laboratuvar, alarm, kâğıtta bir imza. Benim mi?'], ['boss', 'Bu bölge benim. Bir zombi daha geçmeyecek.'], ['me', 'O ses… "Korkma, ben arkandayım" diyen ses. Komutan?'], ['h0', 'Komutan, bak yüzüne! Bu bizim eski ekipten!'], ['boss', 'Ekibimden kimse kalmadı. Hepsini o gece kaybettim.']],
         out: [['h1', 'Bekle! Kalbi hâlâ atıyorsa onu geri getirebiliriz.'], ['h0', 'Ya yanılıyorsan?'], ['me', 'Koku… hastaneye doğru gidiyor.']] },
       { in: [['me', 'Bu koridorları biliyorum… burada uyandım.'], ['radio', 'Kalp atışın kayıtta. Hâlâ insansın.'], ['me', 'Yataklar… benimki hangisiydi?']],
         f2: [['h0', 'Hastanenin içine girdi! Kapıları tutun!'], ['me', 'Kaçmıyorum… hatırlamaya çalışıyorum.']],
-        f3: [['me', 'Bir dosya… adımın yanında yazıyor: Denek 1.']],
+        f3: [['me', 'Bir dosya… adımın yanında yazıyor: Denek 1.'], ['boss', 'Hastaneyi ben boşalttım. Yatakları tek tek dolaştım.'], ['me', 'Beni o yatağa sen yatırdın. Elimi tuttun, "Seni geri getireceğim" dedin.'], ['boss', 'Bir sözüm vardı… kime verdiğimi hatırlamıyorum.']],
         out: [['radio', 'Doğru. Sen ilk deneksin. Gara git; anılarının geri kalanı orada.'], ['h1', 'Gara doğru gidiyor. Peşinden!']] },
       { in: [['me', 'Raylar… 02.14 treni. Ben o trendeydim.'], ['h1', 'İz perona gidiyor!'], ['me', 'Peşimdeler ama ateş etmiyorlar.']],
         f2: [['me', 'Vagonda bir çocuk… benden korkuyor.'], ['radio', 'Ona dokunma. Kalbini dinle.']],
-        f3: [['h0', 'Köşeye sıkıştı!'], ['me', 'Hayır… size yolu gösteriyorum.']],
+        f3: [['h0', 'Köşeye sıkıştı!'], ['me', 'Hayır… size yolu gösteriyorum.'], ['boss', '02.14 treni. Kızımı o trene ben bindirdim, şehirden kurtulsun diye.'], ['me', 'Tren hiç kalkmadı, Komutan. Vagondaki o kız beni tanıdı. Sana çok benziyordu.'], ['boss', 'Sus! Bir adım daha atarsan ateş ederim.']],
         out: [['me', 'Dolap 14… o paketi ben teslim almışım.'], ['radio', 'Metro hattını izle. Seni bekliyorum.']] },
       { in: [['me', 'Karanlık bana yabancı değil artık. Görebiliyorum.'], ['radio', 'Kırmızı hat. Sesimi takip et.'], ['h1', 'Tünele girdi, peşinden!']],
         f2: [['me', 'Diğerleri aç… bense ilk kez tok hissediyorum.']],
-        f3: [['me', '0214… kapının kodu. Neden bu kadar tanıdık?']],
+        f3: [['me', '0214… kapının kodu. Neden bu kadar tanıdık?'], ['boss', 'Bu tünelde ekibimden üç kişiyi bıraktım. Kapıyı kapatmak zorundaydım.'], ['me', 'Kapının öbür yanında ben vardım. Sesini duydum: "Affet beni."'], ['h1', 'Komutan… elleri titriyor.']],
         out: [['h1', 'Tünelin sonunda bekliyor. Bize bakıyor…'], ['h0', 'Sanki yolu gösteriyor.'], ['me', 'Havalimanına. Orada bir kayıt var.']] },
       { in: [['me', 'Kalkış panosu… iptal. Hiçbirimiz gidemedik.'], ['radio', 'Hangar 7. Kara kutu.'], ['h0', 'Terminale girdi! Bantların arkasına bakın.']],
         f2: [['me', 'Bavullarda isimler… komşularım.']],
-        f3: [['me', 'Hangarın kapısı açık. Biri benim için açık bırakmış.']],
+        f3: [['me', 'Hangarın kapısı açık. Biri benim için açık bırakmış.'], ['boss', 'O kapıyı ben açık bıraktım. Belki biri döner diye her gece bekledim.'], ['me', 'Ben döndüm. Ama artık senin aradığın kişi değilim.'], ['boss', 'Kalbin atıyor mu? Bana bunu söyle, yeter.']],
         out: [['radio', 'Kayıtta bir askerin emri var: "Kapıları açın." O gece seni o kurtardı.'], ['me', 'O zaman neden beni avlıyor?'], ['radio', 'Çünkü seni tanımıyor. Henüz.']] },
       { in: [['me', 'Deniz kokusu… sis… soğuk.'], ['h1', 'Limanda kayboldu!'], ['radio', 'İskele 3. Soğutucu kasada senin kanın var.']],
         f2: [['me', 'Konteynerde benim adım… benim kanım…']],
-        f3: [['h0', 'Durun! Kalbi gerçekten atıyor!'], ['h1', 'Ateşi kesin!']],
+        f3: [['h0', 'Durun! Kalbi gerçekten atıyor!'], ['h1', 'Ateşi kesin!'], ['boss', 'Hayır! Bir kez inandım ve bütün ekibimi kaybettim. Bir daha olmayacak.'], ['me', 'O ekibin son kişisi benim, Komutan. Beni de kaybetme.'], ['boss', '…Silahımı indiremiyorum. Beni sen durdur.']],
         out: [['me', 'Panzehirin son parçası… benim.'], ['radio', 'Evet. Sıfır İstasyonu\'na gel. Hepsini bitir.']] },
       { in: [['radio', 'Hoş geldin. Bu kaydı sen bıraktın. Ben senim.'], ['me', 'Ses… benim sesim.'], ['h1', 'Onu içeri alın. Radyonun dediği oydu.']],
         f2: [['me', 'Fotoğraflar… üçümüz. Bir zamanlar ekiptik.']],
-        f3: [['radio', 'Kalbini antene bağla. Panzehiri şehre ver.']],
+        f3: [['boss', 'Son kapı. Arkasında şehrin sesi var. Önce benimle yüzleşmelisin.'], ['me', 'Her şey seninle başladı. O gece beni o kapıdan sen ittin, kurtulayım diye.'], ['boss', 'Sen de dönüp beni hiç bırakmadın. Hadi… bitir şunu, evlat.'], ['radio', 'Kalbini antene bağla. Panzehiri şehre ver.']],
         out: [['me', 'Kalbim yavaşlıyor… ama sesler susuyor.'], ['h0', 'Gözlerini açtı!'], ['h1', 'Tekrar hoş geldin.'], ['radio', 'Yeni Dalga başladı. Bu sefer avlanan değil, rehbersin.']] },
     ],
   },
@@ -550,7 +551,7 @@ class Story { // satır satır diyalog; her sahne bir kez gösterilir
     $('#story').addEventListener('click', e => { if (e.target.id === 'storySkip') this.finish(); else this.next(); });
   }
   part(key, lines, title, done) {
-    const g = this.g, id = (g.zmode ? 'Z' : 'H') + key;
+    const g = this.g, id = (g.zmode ? 'Z' : 'H') + 'v2:' + key; // v2: boss anılarıyla uzayan sahneler
     if (!lines || !lines.length || g.duel || this.seen[id]) return done();
     this.id = id; this.lines = lines; this.i = 0; this.done = done; g.state = 'story';
     $('#storyTitle').textContent = title; $('#storyBox').textContent = '';
@@ -572,12 +573,14 @@ class Story { // satır satır diyalog; her sahne bir kez gösterilir
     $('#story').classList.add('hide');
     const d = this.done; this.done = null; d();
   }
+  get boss() { const g = this.g; return g.zmode ? HUNTER_BOSS : BOSSES[g.place.i]; }
   who(w) { const g = this.g; return w === 'me' ? g.heroName : w[0] === 'h' && w.length === 2 ? g.hunters[+w[1]] : w; }
-  name(w) { const n = this.who(w); if (n === 'radio') return 'Radyo'; const h = HEROES.find(x => x[0] === n); return h[1] + (w === 'me' ? ' (sen)' : ''); }
+  name(w) { const n = this.who(w); if (n === 'radio') return 'Radyo'; if (n === 'boss') return this.boss.name; const h = HEROES.find(x => x[0] === n); return h[1] + (w === 'me' ? ' (sen)' : ''); }
   face(w) {
     const n = this.who(w);
     if (n === 'radio') { const d = document.createElement('div'); d.className = 'radio'; d.textContent = '📻'; return d; }
-    const im = new Image(); im.alt = ''; im.src = w === 'me' ? this.g.zombified(n).toDataURL() : ART[n]; return im;
+    const im = new Image(); im.alt = ''; if (n === 'boss') { im.className = 'boss'; im.src = 'img/boss/' + this.boss.id + '.webp'; return im; }
+    im.src = w === 'me' ? this.g.zombified(n).toDataURL() : ART[n]; return im;
   }
 }
 
@@ -1251,8 +1254,16 @@ class Boss extends Zombie { // iri zombi: zorluğa göre canı ve hızı artar; 
     super(g.maze.spawns[0], 0, g.level);
     const k = g.place.i + PLACES.length * g.wave; // zorluk: mekân sırası + kaçıncı tur
     this.kind = g.zmode ? HUNTER_BOSS : BOSSES[g.place.i];
-    this.max = this.hp = 3 + k; this.base = 3.3 * Math.min(1.3, 0.9 + 0.05 * k); this.delay = this.wait = 3; this.boss = true;
+    this.max = this.hp = 3 + k; this.base = 3.3 * Math.min(1.3, 0.9 + 0.05 * k); this.delay = this.wait = 3; this.boss = true; this.callT = 0;
   }
+  update(dt, g) { // Başhekim: 25 saniyede bir kafesten hasta çağırır (toplam zombi CAP'i geçmez), çağrılanlar tek atışta yok olur
+    if (this.kind.id === 'bashekim' && !g.powers.active('bolt') && (this.callT += dt) >= 25) {
+      this.callT = 0;
+      if (g.zombies.length - 1 < Boss.CAP) { const z = new Zombie(g.maze.spawns[0], g.zombies.length, g.level); z.weak = true; z.wait = 0.5; g.zombies.push(z); g.fx.text(this.px, this.py - 44, 'Başhekim hasta çağırdı!'); }
+    }
+    super.update(dt, g);
+  }
+  static get CAP() { return 4; } // boss katında en fazla normal zombi
   static img(id) { // yüklenene kadar null
     const B = Boss.cache || (Boss.cache = {});
     if (!B[id]) { B[id] = new Image(); B[id].src = 'img/boss/' + id + '.webp'; }
@@ -1262,7 +1273,7 @@ class Boss extends Zombie { // iri zombi: zorluğa göre canı ve hızı artar; 
   hit(g) { // silahlıyken çarpınca bir can gider; biterse yenilir
     this.hp--; g.snd.shot(); g.shake = 0.3; g.fx.burst(this.px, this.py, '#ff3b3b', 30, 170);
     if (this.hp > 0) { g.addScore(300, this.px, this.py - 30); g.fx.text(this.px, this.py - 44, this.kind.name + ' ' + this.hp + '/' + this.max); this.reset(); this.wait = 1.5; this.scared = g.fright > 0; return; }
-    g.addScore(1000 * (1 + g.wave) + 200 * this.max, this.px, this.py - 30); g.points(10); g.snd.level();
+    g.addScore(1000 * (1 + g.wave) + 200 * this.max, this.px, this.py - 30); g.points(10); g.snd.level(); if (!g.zmode) g.gear.beat(g.place.i);
     g.fx.text(this.px, this.py - 44, this.kind.name + ' yenildi!'); g.fx.burst(this.px, this.py, '#ffcf3f', 40, 220);
     g.zombies.splice(g.zombies.indexOf(this), 1); g.boss = null;
   }
@@ -1506,12 +1517,12 @@ class Shopfront { // labirentteki Market binası: karakter kapısından girince 
 }
 
 // Market setleri: koruyucu kıyafet + silah. guard: ısırığı engelleme şansı, dur: dayanıklılık, wear: her engellemede yıpranma,
-// gun: silah/kalp süresi çarpanı. Ahşap→çelik: puan + düzenli ve uzun süreli oyun şartı. Altın ve elmas: ileride uygulama içi satın alma
+// gun: silah/kalp süresi çarpanı. Ahşap→çelik: puan + boss yenme ve uzun süreli oyun şartı (boss: BOSSES sırasında yenilmesi gereken boss). Altın ve elmas: ileride uygulama içi satın alma
 const GEAR = [
-  { id: 'ahsap', mat: 'Ahşap', name: 'Orman Muhafızı', price: 100, days: 1, min: 15, guard: 0.05, dur: 100, wear: 25, gun: 1.05, color: '#c08a52' },
-  { id: 'demir', mat: 'Demir', name: 'Demir Muhafız', price: 300, days: 3, min: 60, guard: 0.12, dur: 200, wear: 25, gun: 1.1, color: '#a9b4bd' },
-  { id: 'bakir', mat: 'Bakır', name: 'Bakır Fırtına', price: 550, days: 7, min: 180, guard: 0.17, dur: 280, wear: 22, gun: 1.15, color: '#e07a3f' },
-  { id: 'celik', mat: 'Çelik', name: 'Çelik Titan', price: 1000, days: 14, min: 420, guard: 0.25, dur: 450, wear: 20, gun: 1.25, color: '#d7e2ea' },
+  { id: 'ahsap', mat: 'Ahşap', name: 'Orman Muhafızı', price: 100, boss: 1, min: 15, guard: 0.05, dur: 100, wear: 25, gun: 1.05, color: '#c08a52' },
+  { id: 'demir', mat: 'Demir', name: 'Demir Muhafız', price: 300, boss: 2, min: 60, guard: 0.12, dur: 200, wear: 25, gun: 1.1, color: '#a9b4bd' },
+  { id: 'bakir', mat: 'Bakır', name: 'Bakır Fırtına', price: 550, boss: 4, min: 180, guard: 0.17, dur: 280, wear: 22, gun: 1.15, color: '#e07a3f' },
+  { id: 'celik', mat: 'Çelik', name: 'Çelik Titan', price: 1000, boss: 7, min: 420, guard: 0.25, dur: 450, wear: 20, gun: 1.25, color: '#d7e2ea' },
   { id: 'altin', mat: 'Altın', name: 'Altın Hükümdar', paid: true, guard: 0.4, dur: 900, wear: 12, gun: 1.4, color: '#ffcf3f' },
   { id: 'elmas', mat: 'Elmas', name: 'Elmas Ebediyet', paid: true, guard: 0.55, dur: 1500, wear: 8, gun: 1.5, color: '#7fd4ff' }
 ];
@@ -1529,10 +1540,11 @@ class Gear { // market cüzdanı: Google hesabına bağlı, sunucuda (Firestore 
       this.onChange();
     });
   }
-  copy(w) { return { pts: w.pts, min: w.min, days: w.days, dayAt: w.dayAt, own: Object.assign({}, w.own), wear: w.wear }; }
+  copy(w) { return { pts: w.pts, min: w.min, bk: w.bk || 0, days: w.days, dayAt: w.dayAt, own: Object.assign({}, w.own), wear: w.wear }; }
   of(id) { return GEAR.filter(g => g.id === id)[0]; }
   get worn() { const g = this.d && this.of(this.d.wear); return g && this.d.own[g.id] > 0 ? g : null; }
   earn(n) { if (!this.d) return false; this.d.pts += n; return true; }
+  beat(i) { if (this.d && i + 1 > this.d.bk) { this.d.bk = i + 1; this.flush(); } } // insan modunda yenilen boss (mekân sırası)
   play(dt) { // oyun süresi ve farklı gün (en az 12 saat arayla): düzenli ve uzun süreli oyun şartı
     if (!this.d || !this.srv) return;
     this.d.min += dt / 60;
@@ -1543,16 +1555,16 @@ class Gear { // market cüzdanı: Google hesabına bağlı, sunucuda (Firestore 
     const d = this.d, s = this.srv;
     if (!d || !s || !s.at || this.busy) return Promise.resolve();
     const secs = Math.max(0, (Date.now() - s.at.toMillis()) / 1000 - 5);
-    const w = { pts: Math.min(d.pts, s.pts + 30 + Math.floor(secs)), min: Math.min(d.min, s.min + secs / 60), days: this.newDay ? s.days + 1 : s.days, dayAt: s.dayAt, own: Object.assign({}, d.own), wear: d.wear, op: 'sync', k: '' };
-    if (w.pts === s.pts && w.min - s.min < 0.05 && !this.newDay && w.wear === s.wear && JSON.stringify(w.own) === JSON.stringify(s.own)) return Promise.resolve();
+    const w = { pts: Math.min(d.pts, s.pts + 30 + Math.floor(secs)), min: Math.min(d.min, s.min + secs / 60), bk: Math.min(d.bk, (s.bk || 0) + 1), days: this.newDay ? s.days + 1 : s.days, dayAt: s.dayAt, own: Object.assign({}, d.own), wear: d.wear, op: 'sync', k: '' };
+    if (w.pts === s.pts && w.bk === (s.bk || 0) && w.min - s.min < 0.05 && !this.newDay && w.wear === s.wear && JSON.stringify(w.own) === JSON.stringify(s.own)) return Promise.resolve();
     this.busy = true;
     return this.c.saveWallet(w, this.newDay).then(() => { this.newDay = false; }, () => {}).then(() => { this.busy = false; });
   }
-  ready(g) { return !!this.d && !g.paid && this.d.days >= g.days && this.d.min >= g.min; }
+  ready(g) { return !!this.d && !g.paid && this.d.bk >= g.boss && this.d.min >= g.min; }
   spend(op, id, cost, dur) { // satın alma / tamir: önce bekleyenleri yaz, sonra sunucunun son hâli üstünden
     return this.flush().then(() => {
       const s = this.srv, own = {}; own[id] = dur;
-      const w = { pts: s.pts - cost, min: s.min, days: s.days, dayAt: s.dayAt, own: Object.assign({}, s.own, own), wear: id, op, k: id };
+      const w = { pts: s.pts - cost, min: s.min, bk: s.bk || 0, days: s.days, dayAt: s.dayAt, own: Object.assign({}, s.own, own), wear: id, op, k: id };
       this.busy = true;
       return this.c.saveWallet(w, false).then(() => { this.d.pts -= cost; this.d.own[id] = dur; this.d.wear = id; this.busy = false; return true; });
     }).catch(() => { this.busy = false; return false; });
@@ -1583,7 +1595,7 @@ class Rules { // oyunun bütün kuralları tek ekranda; değerler oyunun kendi t
   }
   open() {
     const sec = (t, items) => '<h4>' + t + '</h4><ul>' + items.map(i => '<li>' + i + '</li>').join('') + '</ul>';
-    const shop = GEAR.map(g => '<b>' + g.mat + ' · ' + g.name + '</b>: ' + (g.paid ? 'yalnızca uygulama içi satın alma (yakında)' : g.price + ' puan, ' + g.days + ' farklı gün ve toplam ' + g.min + ' dk oyun') + ' · ısırığı engelleme %' + Math.round(g.guard * 100) + ', silah süresi +%' + Math.round((g.gun - 1) * 100));
+    const shop = GEAR.map(g => '<b>' + g.mat + ' · ' + g.name + '</b>: ' + (g.paid ? 'yalnızca uygulama içi satın alma (yakında)' : g.price + ' puan, ' + BOSSES[g.boss - 1].name + ' bossunu yen ve toplam ' + g.min + ' dk oyun') + ' · ısırığı engelleme %' + Math.round(g.guard * 100) + ', silah süresi +%' + Math.round((g.gun - 1) * 100));
     $('#rulesBox').innerHTML =
       sec('Amaç', ['Şehirde ' + PLACES.length + ' mekân var (' + PLACES.map(p => p.name).join(', ') + '). Her mekân ' + FLOORS + ' kat.', 'Bir katı bitirmek için labirentteki bütün beyinleri topla. Her mekânın bir görevi ve hikâyesi var.', 'Yön: ok tuşları / WASD; telefonda ekranı kaydır. Menü: ☰ ya da Esc.'])
       + sec('Can ve zombiler', ['3 canla başlarsın; zombi değerse 1 can gider.', 'Can kaybettiğin bir katı bitirirsen 1 can geri gelir.', 'Canın bitince bir reklam izleyip +1 canla kaldığın yerden devam edebilirsin.', 'Zombi sayısı her 5 katta bir artar (en fazla 8).'])
@@ -1591,8 +1603,8 @@ class Rules { // oyunun bütün kuralları tek ekranda; değerler oyunun kendi t
       + sec('Güçlendirmeler (haritada kısa süre durur)', Object.keys(POWERS).map(k => '<b>' + POWERS[k].label + '</b>' + (POWERS[k].time ? ': ' + POWERS[k].time + ' sn' : ': yakındaki beyinleri anında çeker')))
       + sec('Karakterler', Object.keys(PERKS).map(k => '<b>' + k.charAt(0).toUpperCase() + k.slice(1) + '</b>: ' + PERKS[k].text))
       + sec('Zombi modu', ['Roller ters döner: sen zombisin. Amacın farklı: labirentte kaçışan sivilleri yakalayıp ısırmak. Hepsini enfekte edince kat biter (sivil başına 300 skor).', 'Avcılar seni kovalar; taze kalp alınca onlar korkar ve sen onları kovalarsın. Beyinler yalnızca ek skor verir.', 'Sivil sayısı kat ve tur ilerledikçe artar (en fazla 8).'])
-      + sec('Boss', ['Her mekânın son katında bir boss çıkar: ' + BOSSES.map(b => b.name).join(', ') + '. Zombi modunda ' + HUNTER_BOSS.name + ' gelir.', 'Boss normal zombiden iri ve dayanıklıdır; yalnızca silahlıyken (zombi modunda kalple) vurulur. Mekân ve tur zorlaştıkça canı ve hızı artar (ilk boss 3 vuruş).', 'Boss yaşarken haritaya 8 saniyede bir yeni silah düşer. Boss yenilmeden kat bitmez.', 'Boss yenince büyük skor ve +10 market puanı.'])
-      + sec('Market puanı', ['Google ile giriş yaptıysan zombi vurmak ya da sivil ısırmak +2, kat bitirmek +5, boss yenmek +10, birlikte oynarken vurmak +2 bonus puan verir.', 'Puanların, oyun süren ve oynadığın gün sayısı hesabında saklanır; her cihazda aynıdır.'])
+      + sec('Boss', ['Her mekânın son katında bir boss çıkar: ' + BOSSES.map(b => b.name).join(', ') + '. Zombi modunda ' + HUNTER_BOSS.name + ' gelir.', 'Boss normal zombiden iri ve dayanıklıdır; yalnızca silahlıyken (zombi modunda kalple) vurulur. Mekân ve tur zorlaştıkça canı ve hızı artar (ilk boss 3 vuruş).', 'Boss yaşarken haritaya 8 saniyede bir yeni silah düşer. Boss yenilmeden kat bitmez.', 'Zombi sayısı: boss katlarında en fazla 4, diğer katlarda en fazla 6.', BOSSES[1].name + ' 25 saniyede bir kafesten yeni hasta çağırır; çağrılanlar tek atışta yok olur.', 'Boss yenince büyük skor ve +10 market puanı.'])
+      + sec('Market puanı', ['Google ile giriş yaptıysan zombi vurmak ya da sivil ısırmak +2, kat bitirmek +5, boss yenmek +10, birlikte oynarken vurmak +2 bonus puan verir.', 'Puanların, oyun süren ve insan modunda yendiğin boss\'lar hesabında saklanır; her cihazda aynıdır.'])
       + sec('Market ve kıyafetler', ['Her katta labirentte bir <b>MARKET</b> binası var: kapısından girince oyun durur ve market açılır. Ana menüden de açılabilir.'].concat(shop, ['Giyilen kıyafet zombi ısırığını belli bir ihtimalle engeller; her engellemede yıpranır. Dayanıklılığı biterse yarı fiyatına tamir edilir.', 'Kıyafet, silah ve kalp süresini de uzatır.']))
       + sec('Birlikte oyna', ['Aynı labirentte en fazla 4 kişi aynı zombilere karşı oynar; isimler karakterlerin üstünde görünür.', 'Birlikte oynarken hikâye sahneleri, reklamlar, güçlendirmeler ve Market binası yoktur.']);
     $('#rules').classList.remove('hide');
@@ -1610,9 +1622,9 @@ class Shop { // market ekranı; altın ve elmas için uygulama içi satın alma 
   open() { $('#shopMsg').textContent = ''; $('#shop').classList.remove('hide'); this.render(); }
   render() {
     const G = this.g.gear, hero = this.g.heroName, list = $('#shopList'); list.textContent = '';
-    const d = G.d || { pts: 0, days: 0, min: 0, own: {}, wear: '' };
+    const d = G.d || { pts: 0, bk: 0, min: 0, own: {}, wear: '' };
     $('#shopLogin').classList.toggle('hide', !!G.d || !(this.g.cloud && !this.g.cloud.user));
-    $('#shopInfo').textContent = !G.d ? 'Puan kazanmak ve kıyafet almak için Google ile giriş yap: puanların ve kıyafetlerin hesabında saklanır, her cihazda aynıdır.' : 'Puanın: ' + d.pts + ' · Oynadığın gün: ' + d.days + ' · Toplam süre: ' + Math.floor(d.min) + ' dk. Puan: zombi vurmak +2, kat bitirmek +5, birlikte vurmak +2 bonus.';
+    $('#shopInfo').textContent = !G.d ? 'Puan kazanmak ve kıyafet almak için Google ile giriş yap: puanların ve kıyafetlerin hesabında saklanır, her cihazda aynıdır.' : 'Puanın: ' + d.pts + ' · Yenilen boss: ' + d.bk + '/' + BOSSES.length + ' · Toplam süre: ' + Math.floor(d.min) + ' dk. Puan: zombi vurmak +2, kat bitirmek +5, birlikte vurmak +2 bonus.';
     GEAR.forEach(g => {
       const own = d.own[g.id], c = document.createElement('div'), el = (t, cls, txt) => { const e = document.createElement(t); if (cls) e.className = cls; if (txt) e.textContent = txt; c.appendChild(e); return e; };
       c.className = 'card' + (d.wear === g.id && own > 0 ? ' on' : '') + (g.paid || own === undefined ? ' lock' : '');
@@ -1622,7 +1634,7 @@ class Shop { // market ekranı; altın ve elmas için uygulama içi satın alma 
       const btn = document.createElement('button'); btn.className = 'sm';
       if (g.paid) { el('span', 'req', '🔒 Uygulama içi satın alma'); btn.textContent = 'İncele'; btn.onclick = () => this.iap(g); }
       else if (own === undefined) {
-        el('span', 'req ' + (d.days >= g.days ? 'ok' : 'no'), (d.days >= g.days ? '✓ ' : '✗ ') + g.days + ' farklı gün oyna (' + Math.min(d.days, g.days) + '/' + g.days + ')');
+        el('span', 'req ' + (d.bk >= g.boss ? 'ok' : 'no'), (d.bk >= g.boss ? '✓ ' : '✗ ') + BOSSES[g.boss - 1].name + ' bossunu yen');
         el('span', 'req ' + (d.min >= g.min ? 'ok' : 'no'), (d.min >= g.min ? '✓ ' : '✗ ') + g.min + ' dk oyna (' + Math.min(Math.floor(d.min), g.min) + '/' + g.min + ')');
         btn.textContent = 'Satın al · ' + g.price + ' puan'; btn.disabled = !G.ready(g) || d.pts < g.price;
         btn.onclick = () => { btn.disabled = true; G.buy(g.id).then(ok => this.done(ok, g.name + ' alındı ve giyildi.')); };
@@ -1859,11 +1871,12 @@ class Game {
   loadLevel() {
     this.maze = new Maze(MazeGen.build(this.dims.w, this.dims.h, this.seed + this.level * 7919)); this.fresh = true;
     this.hero = new Hero(this.maze.start);
-    const count = Math.min(8, 2 + Math.floor((this.level - 1) / 5) + (this.maze.w >= 31 ? 1 : 0)); // geniş ekranda +1 zombi // 2 zombiyle başlar, her 5 bölümde +1 (en fazla 8)
+    const solo = !(this.coop && this.coop.on), bossFloor = solo && this.floorNo === FLOORS; // boss ve siviller yalnız oynarken
+    let count = Math.min(bossFloor ? Boss.CAP : 6, 2 + Math.floor((this.level - 1) / 5) + (this.maze.w >= 31 ? 1 : 0)); // 2 zombiyle başlar, her 5 bölümde +1, geniş ekranda +1
+    if (bossFloor && !this.zmode && this.place.i === 1) count = Math.min(count, 2); // Başhekim gerisini kendisi çağırır
     this.zombies = Array.from({ length: count }, (_, i) => new Zombie(this.maze.spawns[i % this.maze.spawns.length], i, this.level));
     this.fright = 0; this.combo = 0; this.safe = 0; this.powers = new Powers(); this.store = new Shopfront(this.maze);
-    const solo = !(this.coop && this.coop.on); // boss ve siviller yalnız oynarken
-    this.boss = solo && this.floorNo === FLOORS ? new Boss(this) : null; if (this.boss) this.zombies.push(this.boss);
+    this.boss = bossFloor ? new Boss(this) : null; if (this.boss) this.zombies.push(this.boss);
     this.civs = solo && this.zmode ? Civilian.spawn(this, Math.min(8, 3 + this.floorNo + this.wave)) : null; this.gunT = 0;
     if (this.coop && this.coop.on) this.coop.watch(this.level);
     if (this.k) this.fit(); // haritanın boyutu değişebilir
@@ -1943,6 +1956,7 @@ class Game {
       if (z.wait > 0 || Math.hypot(z.x - this.hero.x, z.y - this.hero.y) > 0.7) continue;
       if (!z.scared && (this.powers.active('ghost') || this.powers.active('bolt'))) continue; // görünmez ya da donmuşken zarar yok
       if (z.scared && z.boss) { z.hit(this); continue; }
+      if (z.scared && z.weak) { this.addScore(200, z.px, z.py - 10); this.points(2); this.snd.shot(); this.fx.burst(z.px, z.py, '#7cff6b', 24, 150); this.zombies.splice(this.zombies.indexOf(z), 1); continue; } // Başhekim'in hastası: tek atışta yok olur
       if (z.scared) {
         this.addScore(200 << this.combo, z.px, z.py - 10); this.combo++;
         this.points(2 + (this.coop.on && this.coop.cast.length ? 2 : 0)); // birlikte oynarken takım bonusu

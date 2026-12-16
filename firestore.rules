@@ -67,13 +67,15 @@ service cloud.firestore {
       }
     }
 
-    // Market cüzdanı: wallets/{uid} = { pts, min, days, dayAt, own: {set: dayanıklılık}, wear, op, k, at }
+    // Market cüzdanı: wallets/{uid} = { pts, min, bk, days, dayAt, own: {set: dayanıklılık}, wear, op, k, at }
+    // bk: insan modunda sırayla yenilen boss sayısı (0-7); yazım başına en fazla 1 artar, düşmez.
     // op 'sync': puan ve süre yalnızca geçen zamana göre sınırlı artar, dayanıklılık yalnızca azalır, gün en erken 12 saatte bir artar.
     // op 'buy' / 'fix': fiyat, şart ve dayanıklılık sunucu tarafında denetlenir. Altın ve elmas puanla alınamaz (PRICE'ta yok).
     function PRICE() { return { 'ahsap': 100, 'demir': 300, 'bakir': 550, 'celik': 1000 }; }
     function FIX() { return { 'ahsap': 50, 'demir': 150, 'bakir': 275, 'celik': 500 }; }
     function DUR() { return { 'ahsap': 100, 'demir': 200, 'bakir': 280, 'celik': 450, 'altin': 900, 'elmas': 1500 }; }
-    function NEEDDAYS() { return { 'ahsap': 1, 'demir': 3, 'bakir': 7, 'celik': 14 }; }
+    function NEEDBOSS() { return { 'ahsap': 1, 'demir': 2, 'bakir': 4, 'celik': 7 }; }
+    function bk(d) { return 'bk' in d ? d.bk : 0; }
     function NEEDMIN() { return { 'ahsap': 15, 'demir': 60, 'bakir': 180, 'celik': 420 }; }
     function lower(n, o, k) { return !(k in n) || (k in o && n[k] is int && n[k] >= 0 && n[k] <= o[k]); }
     function walletSync(n, o) {
@@ -84,14 +86,15 @@ service cloud.firestore {
         && lower(n.own, o.own, 'celik') && lower(n.own, o.own, 'altin') && lower(n.own, o.own, 'elmas')
         && n.pts >= o.pts && n.pts - o.pts <= 30 + secs
         && n.min >= o.min && n.min - o.min <= secs / 60.0 + 0.2
+        && bk(n) is int && bk(n) >= bk(o) && bk(n) <= bk(o) + 1 && bk(n) <= 7
         && ((n.days == o.days && n.dayAt == o.dayAt)
           || (n.days == o.days + 1 && n.dayAt == request.time && request.time > o.dayAt + duration.value(12, 'h')));
     }
-    function same(n, o) { return n.min == o.min && n.days == o.days && n.dayAt == o.dayAt && n.own.diff(o.own).affectedKeys().hasOnly([n.k]); }
+    function same(n, o) { return n.min == o.min && bk(n) == bk(o) && n.days == o.days && n.dayAt == o.dayAt && n.own.diff(o.own).affectedKeys().hasOnly([n.k]); }
     function walletBuy(n, o) {
       return n.op == 'buy' && n.k in PRICE() && !(n.k in o.own) && same(n, o)
         && n.own[n.k] == DUR()[n.k] && n.pts == o.pts - PRICE()[n.k]
-        && o.days >= NEEDDAYS()[n.k] && o.min >= NEEDMIN()[n.k];
+        && bk(o) >= NEEDBOSS()[n.k] && o.min >= NEEDMIN()[n.k];
     }
     function walletFix(n, o) {
       return n.op == 'fix' && n.k in PRICE() && n.k in o.own && o.own[n.k] == 0 && same(n, o)
@@ -100,12 +103,12 @@ service cloud.firestore {
     match /wallets/{uid} {
       allow read: if signed() && request.auth.uid == uid;
       allow create: if signed() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['pts', 'min', 'days', 'dayAt', 'own', 'wear', 'op', 'k', 'at'])
-        && request.resource.data.pts == 0 && request.resource.data.min == 0 && request.resource.data.days == 1
+        && request.resource.data.keys().hasOnly(['pts', 'min', 'bk', 'days', 'dayAt', 'own', 'wear', 'op', 'k', 'at'])
+        && request.resource.data.pts == 0 && request.resource.data.min == 0 && request.resource.data.days == 1 && bk(request.resource.data) == 0
         && request.resource.data.own.size() == 0 && request.resource.data.wear == ''
         && request.resource.data.at == request.time && request.resource.data.dayAt == request.time;
       allow update: if signed() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['pts', 'min', 'days', 'dayAt', 'own', 'wear', 'op', 'k', 'at'])
+        && request.resource.data.keys().hasOnly(['pts', 'min', 'bk', 'days', 'dayAt', 'own', 'wear', 'op', 'k', 'at'])
         && request.resource.data.at == request.time
         && request.resource.data.pts is int && request.resource.data.pts >= 0
         && request.resource.data.own is map && request.resource.data.wear is string
