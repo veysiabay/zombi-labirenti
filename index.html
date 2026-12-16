@@ -364,7 +364,7 @@ if (CFG.apiKey) {
         if (this.wstop) this.wstop(); this.wstop = null;
         if (!this.user) return cb(null);
         const ref = F.doc(db, 'wallets', this.user.uid);
-        this.wstop = F.onSnapshot(ref, d => {
+        this.wstop = F.onSnapshot(ref, { includeMetadataChanges: true }, d => { // sunucu onayı da gelsin
           if (d.metadata.hasPendingWrites) return;
           if (d.exists()) return cb(d.data());
           F.setDoc(ref, { pts: 0, min: 0, days: 1, dayAt: F.serverTimestamp(), own: {}, wear: '', op: 'new', k: '', at: F.serverTimestamp() }).catch(() => cb(null));
