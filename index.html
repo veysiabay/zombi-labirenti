@@ -36,6 +36,7 @@ body{background:#050c09 radial-gradient(120% 80% at 50% 0%,#1b4a30 0%,#0b1d14 45
 #name:focus,#findName:focus{outline:none;border-color:#ffcf3f}
 #friends,#lobby,#shop{z-index:11}#iap{z-index:12}
 #shop{justify-content:flex-start}
+.rules{max-width:640px;max-height:62vh;overflow-y:auto;text-align:left;font-size:14px;line-height:1.45;padding:0 6px}.rules h4{margin:12px 0 4px;color:#ffcf3f}.rules ul{margin:0;padding-left:18px}.gearfx{border-color:#c8cbd6!important;color:#fff!important}
 .shop{display:flex;gap:10px;overflow-x:auto;max-width:100%;padding:4px 2px 10px}
 .card{flex:0 0 156px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 8px;border-radius:16px;border:2px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);font-size:13px;text-align:center}
 .card.on{border-color:#ffcf3f;background:rgba(255,207,63,.12)}
@@ -163,6 +164,7 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
       <button id="play" class="btn">Başla</button>
       <button id="coop" class="btn ghost">Birlikte oyna</button>
       <button id="shopBtn" class="btn ghost">Market</button>
+      <button id="rulesBtn" class="btn ghost">Kurallar</button>
       <input id="name" maxlength="12" placeholder="Oyuncu adın" aria-label="Oyuncu adı" autocomplete="off">
       <div id="acct" class="acct"></div>
       <p>Rekor: <b id="menuBest">0</b></p>
@@ -171,9 +173,15 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
     <div id="shop" class="ov hide">
       <h2>Market</h2>
       <p id="shopInfo" class="hint"></p>
+      <button id="shopLogin" class="btn hide">Google ile giriş</button>
       <div id="shopList" class="shop"></div>
       <p id="shopMsg" class="hint"></p>
       <button id="shopClose" class="btn ghost">Kapat</button>
+    </div>
+    <div id="rules" class="ov hide">
+      <h2>Kurallar</h2>
+      <div id="rulesBox" class="rules"></div>
+      <button id="rulesClose" class="btn">Anladım</button>
     </div>
     <div id="iap" class="ov hide">
       <h2 id="iapTitle"></h2>
@@ -228,6 +236,7 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
       <button id="pmFriends" class="btn ghost hide">Arkadaşıma oyun içinden gönder</button>
       <input id="pmLink" class="hide" readonly aria-label="Meydan okuma bağlantısı">
       <p id="pmMsg" class="hint"></p>
+      <button id="pmRules" class="btn ghost">Kurallar</button>
       <button id="pmQuit" class="btn ghost">Oyundan çık (ana menü)</button>
     </div>
     <div id="offer" class="ov hide">
@@ -1490,17 +1499,43 @@ class Gear { // market cüzdanı: Google hesabına bağlı, sunucuda (Firestore 
   }
 }
 
+class Rules { // oyunun bütün kuralları tek ekranda; değerler oyunun kendi tablolarından (POWERS, PERKS, GEAR, PLACES) gelir
+  constructor(g) {
+    this.g = g;
+    ['#rulesBtn', '#pmRules'].forEach(q => $(q).addEventListener('click', () => this.open()));
+    $('#rulesClose').addEventListener('click', () => $('#rules').classList.add('hide'));
+    if (!Store.get('zombiRules')) { Store.set('zombiRules', '1'); this.open(); } // ilk açılışta bir kez
+  }
+  open() {
+    const sec = (t, items) => '<h4>' + t + '</h4><ul>' + items.map(i => '<li>' + i + '</li>').join('') + '</ul>';
+    const shop = GEAR.map(g => '<b>' + g.mat + ' · ' + g.name + '</b>: ' + (g.paid ? 'yalnızca uygulama içi satın alma (yakında)' : g.price + ' puan, ' + g.days + ' farklı gün ve toplam ' + g.min + ' dk oyun') + ' · ısırığı engelleme %' + Math.round(g.guard * 100) + ', silah süresi +%' + Math.round((g.gun - 1) * 100));
+    $('#rulesBox').innerHTML =
+      sec('Amaç', ['Şehirde ' + PLACES.length + ' mekân var (' + PLACES.map(p => p.name).join(', ') + '). Her mekân ' + FLOORS + ' kat.', 'Bir katı bitirmek için labirentteki bütün beyinleri topla. Her mekânın bir görevi ve hikâyesi var.', 'Yön: ok tuşları / WASD; telefonda ekranı kaydır. Menü: ☰ ya da Esc.'])
+      + sec('Can ve zombiler', ['3 canla başlarsın; zombi değerse 1 can gider.', 'Can kaybettiğin bir katı bitirirsen 1 can geri gelir.', 'Canın bitince bir reklam izleyip +1 canla kaldığın yerden devam edebilirsin.', 'Zombi sayısı her 5 katta bir artar (en fazla 8).'])
+      + sec('Silah', ['Büyük parlayan silahı alınca zombiler bir süre korkar; o sürede onları vurabilirsin.', 'Aynı silahla art arda vurdukça skor ikiye katlanır: 200, 400, 800…', 'Vurulan zombi kafesine döner ve 2,5 sn sonra yeniden çıkar.'])
+      + sec('Güçlendirmeler (haritada kısa süre durur)', Object.keys(POWERS).map(k => '<b>' + POWERS[k].label + '</b>' + (POWERS[k].time ? ': ' + POWERS[k].time + ' sn' : ': yakındaki beyinleri anında çeker')))
+      + sec('Karakterler', Object.keys(PERKS).map(k => '<b>' + k.charAt(0).toUpperCase() + k.slice(1) + '</b>: ' + PERKS[k].text))
+      + sec('Zombi modu', ['Roller ters döner: sen zombisin, avcılardan kaçarsın. Silah yerine taze kalp alırsın ve avcıları kovalarsın.'])
+      + sec('Market puanı', ['Google ile giriş yaptıysan zombi vurmak +2, kat bitirmek +5, birlikte oynarken vurmak +2 bonus puan verir.', 'Puanların, oyun süren ve oynadığın gün sayısı hesabında saklanır; her cihazda aynıdır.'])
+      + sec('Market ve kıyafetler', ['Her katta labirentte bir <b>MARKET</b> binası var: kapısından girince oyun durur ve market açılır. Ana menüden de açılabilir.'].concat(shop, ['Giyilen kıyafet zombi ısırığını belli bir ihtimalle engeller; her engellemede yıpranır. Dayanıklılığı biterse yarı fiyatına tamir edilir.', 'Kıyafet, silah ve kalp süresini de uzatır.']))
+      + sec('Birlikte oyna', ['Aynı labirentte en fazla 4 kişi aynı zombilere karşı oynar; isimler karakterlerin üstünde görünür.', 'Birlikte oynarken hikâye sahneleri, reklamlar, güçlendirmeler ve Market binası yoktur.']);
+    $('#rules').classList.remove('hide');
+  }
+}
+
 class Shop { // market ekranı; altın ve elmas için uygulama içi satın alma akışı
   constructor(g) {
     this.g = g;
     $('#shopBtn').addEventListener('click', () => this.open());
     $('#shopClose').addEventListener('click', () => { $('#shop').classList.add('hide'); if (g.state === 'shop') g.state = 'play'; }); // binadan çıkınca oyun sürer
     $('#iapClose').addEventListener('click', () => $('#iap').classList.add('hide'));
+    $('#shopLogin').addEventListener('click', () => g.cloud && g.cloud.signIn().catch(() => {}));
   }
   open() { $('#shopMsg').textContent = ''; $('#shop').classList.remove('hide'); this.render(); }
   render() {
     const G = this.g.gear, hero = this.g.heroName, list = $('#shopList'); list.textContent = '';
     const d = G.d || { pts: 0, days: 0, min: 0, own: {}, wear: '' };
+    $('#shopLogin').classList.toggle('hide', !!G.d || !(this.g.cloud && !this.g.cloud.user));
     $('#shopInfo').textContent = !G.d ? 'Puan kazanmak ve kıyafet almak için Google ile giriş yap: puanların ve kıyafetlerin hesabında saklanır, her cihazda aynıdır.' : 'Puanın: ' + d.pts + ' · Oynadığın gün: ' + d.days + ' · Toplam süre: ' + Math.floor(d.min) + ' dk. Puan: zombi vurmak +2, kat bitirmek +5, birlikte vurmak +2 bonus.';
     GEAR.forEach(g => {
       const own = d.own[g.id], c = document.createElement('div'), el = (t, cls, txt) => { const e = document.createElement(t); if (cls) e.className = cls; if (txt) e.textContent = txt; c.appendChild(e); return e; };
@@ -1705,7 +1740,7 @@ class Game {
     this.snd = new Sound(); this.fx = new FX(); this.ads = (NATIVE ? new AdMobAds() : new Ads()); this.board = new Board();
     $('#name').value = Store.get('zombiName') || ''; this.renderBoard(); this.renderAccount();
     const hook = () => { this.cloud = window.ZCloud; FriendsUI.pending(); this.gear.bind(this.cloud); this.cloud.on(k => { this.gear.bind(this.cloud); this.panel.invite(); this.coop.pending(); this.renderAccount(); this.renderInbox(); this.panel.render(); if (k !== 'social') this.refreshBoard(); }); };
-    this.panel = new FriendsUI(this); this.coop = new Coop(this); this.gear = new Gear(); this.shop = new Shop(this);
+    this.panel = new FriendsUI(this); this.coop = new Coop(this); this.gear = new Gear(); this.shop = new Shop(this); this.rules = new Rules(this);
     this.gear.onChange = () => { if (!$('#shop').classList.contains('hide')) this.shop.render(); if (this.state === 'menu') this.renderPick(); };
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.gear.flush(); }); // uygulama kapanırken puanları kaydet
     this.story = new Story(this); this.cmap = new CityMap(this);
@@ -1921,14 +1956,18 @@ class Game {
     if (this.zmode) this.vision(ctx, this.cv.width, this.cv.height, time); else ctx.drawImage(this.scene.vig, 0, 0);
     ctx.setTransform(this.kx, 0, 0, this.ky, this.ox, this.oy);
     const eff = Object.keys(POWERS).filter(k => this.powers.on[k] > 0);
-    const key = eff.map(k => k + Math.ceil(this.powers.on[k])).join();
+    const wg = this.gear.worn, gd = this.gear.d, play = !['menu', 'over'].includes(this.state);
+    const key = eff.map(k => k + Math.ceil(this.powers.on[k])).join() + (play && gd ? '|' + Math.floor(gd.pts) + (wg ? wg.id + gd.own[wg.id] : '') : '');
     if (key !== this.shownFx) { // etkin güçlendirmeler ve kalan süreleri
       this.shownFx = key;
       const box = $('#effects'); box.textContent = '';
+      if (play && gd) { // market puanı ve giyilen kıyafetin dayanıklılığı
+        const e = document.createElement('span'); e.className = 'eff gearfx'; e.textContent = 'Market puanı ' + Math.floor(gd.pts) + (wg ? ' · ' + wg.mat + ' ' + gd.own[wg.id] + '/' + wg.dur : ''); box.appendChild(e);
+      }
       eff.forEach(k => { const e = document.createElement('span'); e.className = 'eff'; e.style.borderColor = e.style.color = POWERS[k].color; e.textContent = this.label(k) + ' · ' + Math.ceil(this.powers.on[k]) + ' sn'; box.appendChild(e); });
     }
     if (this.state === 'ready') this.banner(ctx, this.place.name + ' · Kat ' + this.floorNo + '/' + FLOORS, 'Görev: ' + this.place.task + ' — beyinleri topla');
-    else if (this.state === 'pause') this.banner(ctx, 'Duraklatıldı', 'Devam için P veya duraklat düğmesi');
+    else if (this.state === 'pause') this.banner(ctx, 'Duraklatıldı', 'Devam için P ya da ☰ Menü');
     else if (this.state === 'clear') this.banner(ctx, 'Seviye tamam!', this.bonus ? '+1 can kazandın' : '');
     $('#score').textContent = this.score; $('#best').textContent = this.best; $('#level').textContent = this.place.name + ' · Kat ' + this.floorNo + '/' + FLOORS;
     if (this.shownLives !== this.lives) { this.shownLives = this.lives; let h = ''; for (let i = 0; i < 3; i++) h += i < this.lives ? HEART : HEART_EMPTY; $('#lives').innerHTML = h; }
