@@ -1389,6 +1389,38 @@ class Powers {
   }
 }
 
+class Shopfront { // labirentteki Market binası: karakter kapısından girince market açılır (birlikte oynarken yok)
+  constructor(m) { // başlangıca orta uzaklıktaki bir çıkmaz sokak (yoksa herhangi bir yol karesi); aynı labirentte hep aynı yer
+    const d = m.dist(m.start[0], m.start[1]), ends = [], all = [];
+    for (let r = 1; r < m.h - 1; r++) for (let c = 1; c < m.w - 1; c++) {
+      const t = m.at(c, r), k = d[r * m.w + c];
+      if (t === '#' || t === '-' || t === 'o' || k >= 1e9 || k < 6 || (r === m.door[1] + 1 && Math.abs(c - m.door[0]) <= 2)) continue;
+      all.push([k, c, r]); if (D4.filter(([dx, dy]) => m.open(c + dx, r + dy)).length === 1) ends.push([k, c, r]);
+    }
+    const a = (ends.length ? ends : all).sort((p, q) => p[0] - q[0]), s = a[Math.floor(a.length / 2)] || [0, -9, -9];
+    this.c = s[1]; this.r = s[2]; this.lock = false;
+  }
+  update(g) { // kapıya gelince bir kez aç; karakter uzaklaşınca yeniden açılabilir
+    const k = Math.hypot(g.hero.x - this.c, g.hero.y - this.r);
+    if (k > 0.9) this.lock = false;
+    if (k > 0.45 || this.lock) return false;
+    this.lock = true; g.enterStore(); return true;
+  }
+  draw(x, time) {
+    const s = T, glow = 0.55 + 0.45 * Math.sin(time * 4);
+    x.save(); x.translate(this.c * T, this.r * T);
+    x.shadowColor = '#ffcf3f'; x.shadowBlur = 14;
+    x.fillStyle = '#4a3423'; x.fillRect(s * 0.06, s * 0.02, s * 0.88, s * 0.94); // gövde
+    x.shadowBlur = 0;
+    for (let i = 0; i < 6; i++) { x.fillStyle = i % 2 ? '#fff4e0' : '#e63946'; x.fillRect(s * 0.02 + i * s * 0.16, -s * 0.1, s * 0.16, s * 0.3); } // çizgili tente
+    x.fillStyle = 'rgba(255,214,110,' + glow + ')'; x.fillRect(s * 0.3, s * 0.42, s * 0.4, s * 0.54); // ışıklı kapı
+    x.fillStyle = '#1b120b'; x.fillRect(s * 0.12, s * 0.3, s * 0.13, s * 0.2); x.fillRect(s * 0.75, s * 0.3, s * 0.13, s * 0.2); // vitrinler
+    x.font = 'bold ' + Math.round(s * 0.22) + 'px system-ui, sans-serif'; x.textAlign = 'center';
+    x.lineWidth = 3; x.strokeStyle = '#000'; x.strokeText('MARKET', s / 2, -s * 0.16); x.fillStyle = '#ffcf3f'; x.fillText('MARKET', s / 2, -s * 0.16);
+    x.restore();
+  }
+}
+
 // Market setleri: koruyucu kıyafet + silah. guard: ısırığı engelleme şansı, dur: dayanıklılık, wear: her engellemede yıpranma,
 // gun: silah/kalp süresi çarpanı. Ahşap→çelik: puan + düzenli ve uzun süreli oyun şartı. Altın ve elmas: ileride uygulama içi satın alma
 const GEAR = [
@@ -1462,7 +1494,7 @@ class Shop { // market ekranı; altın ve elmas için uygulama içi satın alma 
   constructor(g) {
     this.g = g;
     $('#shopBtn').addEventListener('click', () => this.open());
-    $('#shopClose').addEventListener('click', () => $('#shop').classList.add('hide'));
+    $('#shopClose').addEventListener('click', () => { $('#shop').classList.add('hide'); if (g.state === 'shop') g.state = 'play'; }); // binadan çıkınca oyun sürer
     $('#iapClose').addEventListener('click', () => $('#iap').classList.add('hide'));
   }
   open() { $('#shopMsg').textContent = ''; $('#shop').classList.remove('hide'); this.render(); }
@@ -1716,7 +1748,7 @@ class Game {
     this.hero = new Hero(this.maze.start);
     const count = Math.min(8, 2 + Math.floor((this.level - 1) / 5) + (this.maze.w >= 31 ? 1 : 0)); // geniş ekranda +1 zombi // 2 zombiyle başlar, her 5 bölümde +1 (en fazla 8)
     this.zombies = Array.from({ length: count }, (_, i) => new Zombie(this.maze.spawns[i % this.maze.spawns.length], i, this.level));
-    this.fright = 0; this.combo = 0; this.safe = 0; this.powers = new Powers();
+    this.fright = 0; this.combo = 0; this.safe = 0; this.powers = new Powers(); this.store = new Shopfront(this.maze);
     if (this.coop && this.coop.on) this.coop.watch(this.level);
     if (this.k) this.fit(); // haritanın boyutu değişebilir
   }
@@ -1811,7 +1843,7 @@ class Game {
     this.fx.update(dt);
     if (this.coop.on && this.state !== 'menu') this.coop.step(dt);
     if (this.shake > 0) this.shake -= dt;
-    if (this.state === 'play') { this.gear.play(dt); return this.tick(dt); }
+    if (this.state === 'play') { this.gear.play(dt); if (!this.coop.on && this.store.update(this)) return; return this.tick(dt); }
     if (!['ready', 'dying', 'clear'].includes(this.state) || (this.timer -= dt) > 0) return;
     if (this.state === 'ready') { this.state = 'play'; this.fresh = false; }
     else if (this.state === 'clear' && this.coop.on) { this.level++; this.loadLevel(); this.coop.level(); this.ready(); } // birlikte: reklamsız, herkes aynı anda geçer
@@ -1877,6 +1909,7 @@ class Game {
     ctx.globalAlpha = 1;
     this.maze.drawItems(ctx, time, this.brain, this.zmode);
     this.powers.draw(ctx, time);
+    if (!this.coop.on) this.store.draw(ctx, time);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     const cast = (this.state === 'dying' ? [] : this.zombies.slice()).concat(this.hero, this.coop.cast);
     cast.sort((a, b) => a.py - b.py).forEach(e => e.draw(ctx, time, this)); // önde olan üstte çizilir
@@ -1980,6 +2013,7 @@ class Game {
     $('#pmFriends').classList.toggle('hide', !(c && c.profile));
     $('#pmenu').classList.remove('hide');
   }
+  enterStore() { this.state = 'shop'; this.snd.power(); this.shop.open(); } // haritadaki Market binası: oyun durur
   closeMenu() { if (this.state !== 'pmenu') return; this.panel.close(); $('#pmenu').classList.add('hide'); this.state = this.back; }
   home() { // oyundan çık: skoru kaydet, ana menüye dön
     if (this.state !== 'over' && this.score > 0) this.record();
