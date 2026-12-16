@@ -431,6 +431,7 @@ if (CFG.apiKey) {
           F.setDoc(ref, { pts: 0, min: 0, bk: 0, days: 1, dayAt: F.serverTimestamp(), own: {}, wear: '', op: 'new', k: '', at: F.serverTimestamp() }).catch(() => cb(null));
         }, () => cb(null));
       }
+      walletNow() { return F.getDocFromServer(F.doc(db, 'wallets', this.user.uid)).then(d => d.data()); } // satın almadan önce sunucunun son hâli
       saveWallet(w, newDay) { return F.setDoc(F.doc(db, 'wallets', this.user.uid), Object.assign({}, w, { at: F.serverTimestamp(), dayAt: newDay ? F.serverTimestamp() : w.dayAt })); }
       progress() { return this.user ? F.getDoc(F.doc(db, 'progress', this.user.uid)).then(d => d.exists() ? d.data() : {}) : Promise.resolve(null); } // kalınan bina
       saveProgress(m, L, M) { if (!this.user) return; const o = {}; o[m] = L; if (M) o['M' + m] = M; F.setDoc(F.doc(db, 'progress', this.user.uid), o, { merge: true }).catch(() => {}); }
@@ -1937,12 +1938,14 @@ class Gear { // market cüzdanı: Google hesabına bağlı, sunucuda (Firestore 
   }
   ready(g) { return !!this.d && !g.paid && this.d.bk >= g.boss && this.d.min >= g.min; }
   spend(op, id, cost, dur) { // satın alma / tamir: önce bekleyenleri yaz, sonra sunucunun son hâli üstünden
-    return this.flush().then(() => {
-      const s = this.srv, own = {}; own[id] = dur;
+    return this.flush().then(() => this.c.walletNow()).then(s => { // yerel kopya geç kalmış olabilir: sunucudan taze oku
+      this.srv = s; const g = this.of(id), own = {}; own[id] = dur;
+      if (s.pts < cost) return 'Sunucuda ' + s.pts + ' puanın onaylı; puanlar oynadıkça yazılır. Biraz oynayıp tekrar dene.';
+      if (op === 'buy' && ((s.bk || 0) < g.boss || s.min < g.min)) return 'Şart sunucuda henüz tamamlanmadı (' + (s.bk || 0) + ' boss, ' + Math.floor(s.min) + ' dk). Biraz oynayınca yazılır.';
       const w = { pts: s.pts - cost, min: s.min, bk: s.bk || 0, days: s.days, dayAt: s.dayAt, own: Object.assign({}, s.own, own), wear: id, op, k: id };
       this.busy = true;
       return this.c.saveWallet(w, false).then(() => { this.d.pts -= cost; this.d.own[id] = dur; this.d.wear = id; this.busy = false; return true; });
-    }).catch(() => { this.busy = false; return false; });
+    }).catch(e => { console.warn('market', e); this.busy = false; return false; });
   }
   buy(id) { const g = this.of(id); return g && this.ready(g) && this.d.own[id] === undefined && this.d.pts >= g.price ? this.spend('buy', id, g.price, g.dur) : Promise.resolve(false); }
   repair(id) { const g = this.of(id), c = Math.ceil(g.price / 2); return this.d && this.d.own[id] === 0 && this.d.pts >= c ? this.spend('fix', id, c, g.dur) : Promise.resolve(false); }
@@ -2022,7 +2025,7 @@ class Shop { // market ekranı; altın ve elmas için uygulama içi satın alma 
       c.appendChild(btn); list.appendChild(c);
     });
   }
-  done(ok, text) { $('#shopMsg').textContent = ok ? text : 'Olmadı: puanın ya da oyun şartın yetmiyor, ya da bağlantı yok. Biraz sonra tekrar dene.'; this.render(); this.g.renderPick(); }
+  done(ok, text) { $('#shopMsg').textContent = typeof ok === 'string' ? ok : ok ? text : 'Olmadı: puanın ya da oyun şartın yetmiyor, ya da bağlantı yok. Biraz sonra tekrar dene.'; this.render(); this.g.renderPick(); }
   iap(g) { // ileride Google Play faturalandırma; şimdilik akışı gösterir
     $('#iapTitle').textContent = g.mat + ' · ' + g.name; $('#iapImg').src = 'img/kiyafet/' + g.id + '-' + this.g.heroName + '.webp';
     $('#iap').classList.remove('hide');
