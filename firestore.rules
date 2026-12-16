@@ -114,6 +114,14 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Kalınan bina: progress/{uid} = { H: insan modu seviyesi, Z: zombi modu seviyesi } (binanın 1. katı)
+    function lvl(d, k) { return !(k in d) || (d[k] is int && d[k] >= 1 && d[k] <= 100000); }
+    match /progress/{uid} {
+      allow read: if signed() && request.auth.uid == uid;
+      allow write: if signed() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['H', 'Z'])
+        && lvl(request.resource.data, 'H') && lvl(request.resource.data, 'Z');
+    }
+
     // Benzersiz ad rezervasyonu: names/{küçük harf ad} -> { uid }
     match /names/{key} {
       allow read: if true;

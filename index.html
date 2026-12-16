@@ -381,6 +381,8 @@ if (CFG.apiKey) {
         }, () => cb(null));
       }
       saveWallet(w, newDay) { return F.setDoc(F.doc(db, 'wallets', this.user.uid), Object.assign({}, w, { at: F.serverTimestamp(), dayAt: newDay ? F.serverTimestamp() : w.dayAt })); }
+      progress() { return this.user ? F.getDoc(F.doc(db, 'progress', this.user.uid)).then(d => d.exists() ? d.data() : {}) : Promise.resolve(null); } // kalınan bina
+      saveProgress(m, L) { if (!this.user) return; const o = {}; o[m] = L; F.setDoc(F.doc(db, 'progress', this.user.uid), o, { merge: true }).catch(() => {}); }
       top(k) {
         return F.getDocs(F.query(F.collection(db, 'players'), F.orderBy('best', 'desc'), F.limit(k)))
           .then(q => q.docs.map(d => d.data()).filter(r => r.best > 0).map(r => ({ n: r.name, s: r.best })));
@@ -1813,7 +1815,7 @@ class Game {
     this.cv = $('#c'); this.ctx = this.cv.getContext('2d'); this.scene = new Scene(this.ctx);
     this.snd = new Sound(); this.fx = new FX(); this.ads = (NATIVE ? new AdMobAds() : new Ads()); this.board = new Board();
     $('#name').value = Store.get('zombiName') || ''; this.renderBoard(); this.renderAccount();
-    const hook = () => { this.cloud = window.ZCloud; FriendsUI.pending(); this.gear.bind(this.cloud); this.cloud.on(k => { this.gear.bind(this.cloud); this.panel.invite(); this.coop.pending(); this.renderAccount(); this.renderInbox(); this.panel.render(); if (k !== 'social') this.refreshBoard(); }); };
+    const hook = () => { this.cloud = window.ZCloud; FriendsUI.pending(); this.gear.bind(this.cloud); this.cloud.on(k => { this.gear.bind(this.cloud); this.syncProgress(); this.panel.invite(); this.coop.pending(); this.renderAccount(); this.renderInbox(); this.panel.render(); if (k !== 'social') this.refreshBoard(); }); };
     this.panel = new FriendsUI(this); this.coop = new Coop(this); this.gear = new Gear(); this.shop = new Shop(this); this.rules = new Rules(this);
     this.gear.onChange = () => { if (!$('#shop').classList.contains('hide')) this.shop.render(); if (this.state === 'menu') this.renderPick(); };
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.gear.flush(); }); // uygulama kapanırken puanları kaydet
@@ -1848,7 +1850,7 @@ class Game {
     if (this.coop.on) return this.ready(); // birlikte oynarken sahneler herkesi bekletmesin
     if (f > 1 || this.duel) return scene();
     const map = () => this.cmap.show(pl, scene);
-    if (!this.coop.on && !this.duel) Store.set(this.resumeKey, L); // bina girişi kaydedilir: sonraki oyun buradan başlar
+    if (!this.coop.on && !this.duel && L !== this.resumeAt()) this.setResume(L); // bina girişi kaydedilir: sonraki oyun buradan başlar
     if (L === 1 || res) return map(); // devam edilen oyunda önceki mekânın kapanışı gösterilmez
     const prev = Places.of(L - 1), pw = Math.floor((L - 2) / (FLOORS * PLACES.length));
     S.part(pw + ':' + prev.i + ':out', pw ? null : saga.places[prev.i].out, prev.name + ' · Görev tamam', map);
@@ -2073,12 +2075,21 @@ class Game {
     this.level = d ? 1 : this.resumeAt(); this.loadLevel();
   }
   get resumeKey() { return 'zombiPlace' + (this.zpick ? 'Z' : 'H'); } // insan ve zombi modunun ilerlemesi ayrı
+  setResume(L) { Store.set(this.resumeKey, L); if (this.cloud) this.cloud.saveProgress(this.zpick ? 'Z' : 'H', L); }
+  syncProgress() { // giriş yapınca kalınan bina hesaptan gelir; hesapta yoksa bu cihazdaki yüklenir
+    const c = this.cloud; if (!c || !c.user || this.progUid === c.user.uid) return; this.progUid = c.user.uid;
+    c.progress().then(p => {
+      if (!p) return;
+      ['H', 'Z'].forEach(m => { const k = 'zombiPlace' + m, cl = +p[m] || 0, lo = +Store.get(k) || 1; if (cl) Store.set(k, cl); else if (lo > 1) c.saveProgress(m, lo); });
+      if (this.state === 'menu') { this.renderResume(); this.setup(); }
+    }, () => {});
+  }
   resumeAt() { const L = +Store.get(this.resumeKey) || 1; return L >= 1 ? L : 1; } // kalınan binanın 1. katı
   renderResume() { // menüde kalınan yer ve baştan başlama
     const L = this.resumeAt(), box = $('#resume'); box.classList.toggle('hide', L === 1); if (L === 1) return;
     const pl = Places.of(L), w = Math.floor((L - 1) / (FLOORS * PLACES.length));
     box.innerHTML = 'Kaldığın yer: <b>' + pl.name + '</b> (1. kattan)' + (w ? ' · ' + (w + 1) + '. tur' : '') + ' · <a href="#" id="restart" style="color:inherit">Baştan başla</a>';
-    $('#restart').onclick = e => { e.preventDefault(); Store.set(this.resumeKey, '1'); this.renderResume(); this.setup(); };
+    $('#restart').onclick = e => { e.preventDefault(); this.setResume(1); this.renderResume(); this.setup(); };
   }
   screenDims() { const st = $('#stage'); return MazeGen.size(st.clientWidth || innerWidth, st.clientHeight || innerHeight); }
   onResize() { // menüde ya da bölüm başlamadan ekran değişirse labirenti yeni boyuta göre kur
