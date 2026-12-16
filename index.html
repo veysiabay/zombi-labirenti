@@ -34,7 +34,17 @@ body{background:#050c09 radial-gradient(120% 80% at 50% 0%,#1b4a30 0%,#0b1d14 45
 .r1 i{background:#ffcf3f}.r2 i{background:#cfd6de}
 #name{font:500 16px Fredoka,system-ui,sans-serif;padding:10px 14px;border-radius:12px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#e9fff0;text-align:center;width:220px}
 #name:focus,#findName:focus{outline:none;border-color:#ffcf3f}
-#friends,#lobby{z-index:11}
+#friends,#lobby,#shop{z-index:11}#iap{z-index:12}
+#shop{justify-content:flex-start}
+.shop{display:flex;gap:10px;overflow-x:auto;max-width:100%;padding:4px 2px 10px}
+.card{flex:0 0 156px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 8px;border-radius:16px;border:2px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);font-size:13px;text-align:center}
+.card.on{border-color:#ffcf3f;background:rgba(255,207,63,.12)}
+.card img{height:96px}.card.lock img{filter:brightness(.55) saturate(.6)}
+.card b{font-size:15px}.card .req{opacity:.75;line-height:1.35}.card .ok{color:#7cff6b}.card .no{color:#ff8f8f}
+.card .bar{width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.card .bar i{display:block;height:100%;background:#7cff6b}
+.card button{margin-top:auto}
+#iap img{height:150px}#iap ol{text-align:left;font-size:15px;line-height:1.7;padding-left:22px}#iap li.ok{color:#7cff6b}
+@media (max-height:500px){.card{flex-basis:132px;padding:6px}.card img{height:70px}#iap img{height:90px}#shop h2,#iap h2{font-size:24px}}
 #pmLink,#fmineLink,#lbLink{width:min(90vw,420px);font-size:13px}
 #story{cursor:pointer}
 .story{display:flex;flex-direction:column;gap:14px;max-width:600px;text-align:left}
@@ -152,10 +162,26 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
       <div id="inbox" class="duel hide"></div>
       <button id="play" class="btn">Başla</button>
       <button id="coop" class="btn ghost">Birlikte oyna</button>
+      <button id="shopBtn" class="btn ghost">Market</button>
       <input id="name" maxlength="12" placeholder="Oyuncu adın" aria-label="Oyuncu adı" autocomplete="off">
       <div id="acct" class="acct"></div>
       <p>Rekor: <b id="menuBest">0</b></p>
       <p class="hint">Ok tuşları / WASD · Mobilde ekranı kaydır · <a href="https://veysiabay.github.io/gizlilik.html" target="_blank" rel="noopener" style="color:inherit">Gizlilik</a></p>
+    </div>
+    <div id="shop" class="ov hide">
+      <h2>Market</h2>
+      <p id="shopInfo" class="hint"></p>
+      <div id="shopList" class="shop"></div>
+      <p id="shopMsg" class="hint"></p>
+      <button id="shopClose" class="btn ghost">Kapat</button>
+    </div>
+    <div id="iap" class="ov hide">
+      <h2 id="iapTitle"></h2>
+      <img id="iapImg" alt="">
+      <ol><li class="ok">Seti seç</li><li>Google Play ile güvenli ödeme</li><li>Set hesabına eklenir ve hemen giyilir</li></ol>
+      <p class="hint">Altın ve elmas setler oyun puanıyla alınamaz; yalnızca uygulama içi satın almayla açılır. Ödeme sistemi çok yakında.</p>
+      <button class="btn" disabled style="opacity:.55">Satın al · Yakında</button>
+      <button id="iapClose" class="btn ghost">Geri</button>
     </div>
     <div id="lobby" class="ov hide">
       <h2 id="lbTitle">Birlikte oyna</h2>
@@ -222,6 +248,7 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
       <p class="big" id="final">0</p>
       <p id="newBest" class="hide">Yeni rekor!</p>
       <p id="duelRes" class="hide"></p>
+      <p id="overPts" class="hint"></p>
       <ol class="board" id="board"></ol>
       <button id="again" class="btn">Tekrar oyna</button>
       <button id="dare" class="btn ghost">Arkadaşına meydan oku</button>
@@ -1107,7 +1134,7 @@ class Hero extends Mover {
     const fx = dying === null ? { limp: g.zmode } : { alpha: Math.max(0, 1 - dying / 1.4), rot: Math.min(1.4, dying * 2.5), limp: g.zmode };
     ctx.save();
     if (g.powers.active('ghost')) ctx.globalAlpha = 0.35 + Math.sin(time * 9) * 0.12; // görünmez: yarı saydam titreşim
-    this.figure(ctx, g.zmode ? g.zombified(g.heroName) : g.art.img[g.heroName], g.heroName, time * (g.zmode ? 9 : 13), g.fright > 0 ? 'rgba(' + c + ',.6)' : 'rgba(0,0,0,.45)', fx);
+    this.figure(ctx, g.zmode ? g.zombified(g.heroName) : g.gear.img(g.gear.worn && g.gear.worn.id, g.heroName) || g.art.img[g.heroName], g.heroName, time * (g.zmode ? 9 : 13), g.fright > 0 ? 'rgba(' + c + ',.6)' : 'rgba(0,0,0,.45)', fx);
     ctx.restore();
   }
 }
@@ -1351,6 +1378,91 @@ class Powers {
   }
 }
 
+// Market setleri: koruyucu kıyafet + silah. guard: ısırığı engelleme şansı, dur: dayanıklılık, wear: her engellemede yıpranma,
+// gun: silah/kalp süresi çarpanı. Ahşap→çelik: puan + düzenli ve uzun süreli oyun şartı. Altın ve elmas: ileride uygulama içi satın alma
+const GEAR = [
+  { id: 'ahsap', mat: 'Ahşap', name: 'Orman Muhafızı', price: 100, days: 1, min: 15, guard: 0.05, dur: 100, wear: 25, gun: 1.05, color: '#c08a52' },
+  { id: 'demir', mat: 'Demir', name: 'Demir Muhafız', price: 300, days: 3, min: 60, guard: 0.12, dur: 200, wear: 25, gun: 1.1, color: '#a9b4bd' },
+  { id: 'bakir', mat: 'Bakır', name: 'Bakır Fırtına', price: 550, days: 7, min: 180, guard: 0.17, dur: 280, wear: 22, gun: 1.15, color: '#e07a3f' },
+  { id: 'celik', mat: 'Çelik', name: 'Çelik Titan', price: 1000, days: 14, min: 420, guard: 0.25, dur: 450, wear: 20, gun: 1.25, color: '#d7e2ea' },
+  { id: 'altin', mat: 'Altın', name: 'Altın Hükümdar', paid: true, guard: 0.4, dur: 900, wear: 12, gun: 1.4, color: '#ffcf3f' },
+  { id: 'elmas', mat: 'Elmas', name: 'Elmas Ebediyet', paid: true, guard: 0.55, dur: 1500, wear: 8, gun: 1.5, color: '#7fd4ff' }
+];
+
+class Gear { // puan cüzdanı, oyun süresi / gün sayısı, sahip olunan setler ve dayanıklılıkları (cihazda saklanır)
+  constructor() {
+    let d = null; try { d = JSON.parse(Store.get('zombiGear')); } catch (e) {}
+    this.d = d && typeof d === 'object' ? d : {}; const x = this.d;
+    x.pts = +x.pts || 0; x.min = +x.min || 0; x.days = +x.days || 0; x.own = x.own || {}; x.wear = x.wear || '';
+    this.imgs = {}; this.tick = 0;
+  }
+  save() { Store.set('zombiGear', JSON.stringify(this.d)); }
+  of(id) { return GEAR.filter(g => g.id === id)[0]; }
+  get worn() { const g = this.of(this.d.wear); return g && this.d.own[g.id] > 0 ? g : null; }
+  earn(n) { this.d.pts += n; this.save(); }
+  play(dt) { // oyun süresi ve farklı gün sayısı: düzenli ve uzun süreli oyun şartı
+    const today = new Date().toDateString();
+    if (this.d.last !== today) { this.d.last = today; this.d.days++; this.save(); }
+    this.d.min += dt / 60;
+    if ((this.tick += dt) > 15) { this.tick = 0; this.save(); }
+  }
+  ready(g) { return !g.paid && this.d.days >= g.days && this.d.min >= g.min; }
+  buy(id) { const g = this.of(id); if (!g || g.paid || this.d.own[id] !== undefined || !this.ready(g) || this.d.pts < g.price) return false; this.d.pts -= g.price; this.d.own[id] = g.dur; this.d.wear = id; this.save(); return true; }
+  repair(id) { const g = this.of(id), c = Math.ceil(g.price / 2); if (this.d.own[id] !== 0 || this.d.pts < c) return false; this.d.pts -= c; this.d.own[id] = g.dur; this.save(); return true; }
+  wearIt(id) { this.d.wear = this.d.wear === id ? '' : id; this.save(); }
+  block() { // ısırık: giyilen set engeller mi? engellerse yıpranır
+    const g = this.worn;
+    if (!g || Math.random() >= g.guard) return null;
+    this.d.own[g.id] = Math.max(0, this.d.own[g.id] - g.wear); this.save();
+    return g;
+  }
+  img(id, hero) { // set görseli (img/kiyafet), yüklenene kadar null
+    if (!id) return null;
+    const k = id + '-' + hero;
+    if (!this.imgs[k]) { const im = new Image(); im.src = 'img/kiyafet/' + k + '.webp'; this.imgs[k] = im; }
+    const im = this.imgs[k]; return im.complete && im.naturalWidth ? im : null;
+  }
+}
+
+class Shop { // market ekranı; altın ve elmas için uygulama içi satın alma akışı
+  constructor(g) {
+    this.g = g;
+    $('#shopBtn').addEventListener('click', () => this.open());
+    $('#shopClose').addEventListener('click', () => $('#shop').classList.add('hide'));
+    $('#iapClose').addEventListener('click', () => $('#iap').classList.add('hide'));
+  }
+  open() { $('#shopMsg').textContent = ''; $('#shop').classList.remove('hide'); this.render(); }
+  render() {
+    const G = this.g.gear, d = G.d, hero = this.g.heroName, list = $('#shopList'); list.textContent = '';
+    $('#shopInfo').textContent = 'Puanın: ' + d.pts + ' · Oynadığın gün: ' + d.days + ' · Toplam süre: ' + Math.floor(d.min) + ' dk. Puan: zombi vurmak +2, kat bitirmek +5, birlikte vurmak +2 bonus.';
+    GEAR.forEach(g => {
+      const own = d.own[g.id], c = document.createElement('div'), el = (t, cls, txt) => { const e = document.createElement(t); if (cls) e.className = cls; if (txt) e.textContent = txt; c.appendChild(e); return e; };
+      c.className = 'card' + (d.wear === g.id && own > 0 ? ' on' : '') + (g.paid || own === undefined ? ' lock' : '');
+      el('img').src = 'img/kiyafet/' + g.id + '-' + hero + '.webp';
+      el('b', '', g.mat + ' · ' + g.name);
+      el('span', 'req', 'Koruma %' + Math.round(g.guard * 100) + ' · Silah +%' + Math.round((g.gun - 1) * 100));
+      const btn = document.createElement('button'); btn.className = 'sm';
+      if (g.paid) { el('span', 'req', '🔒 Uygulama içi satın alma'); btn.textContent = 'İncele'; btn.onclick = () => this.iap(g); }
+      else if (own === undefined) {
+        el('span', 'req ' + (d.days >= g.days ? 'ok' : 'no'), (d.days >= g.days ? '✓ ' : '✗ ') + g.days + ' farklı gün oyna (' + Math.min(d.days, g.days) + '/' + g.days + ')');
+        el('span', 'req ' + (d.min >= g.min ? 'ok' : 'no'), (d.min >= g.min ? '✓ ' : '✗ ') + g.min + ' dk oyna (' + Math.min(Math.floor(d.min), g.min) + '/' + g.min + ')');
+        btn.textContent = 'Satın al · ' + g.price + ' puan'; btn.disabled = !G.ready(g) || d.pts < g.price;
+        btn.onclick = () => this.done(G.buy(g.id), g.name + ' alındı ve giyildi.');
+      } else {
+        el('span', 'bar').appendChild(document.createElement('i')).style.width = Math.round(own / g.dur * 100) + '%';
+        if (own === 0) { btn.textContent = 'Tamir et · ' + Math.ceil(g.price / 2) + ' puan'; btn.disabled = d.pts < Math.ceil(g.price / 2); btn.onclick = () => this.done(G.repair(g.id), g.name + ' tamir edildi.'); }
+        else { btn.textContent = d.wear === g.id ? 'Çıkar' : 'Giy'; btn.onclick = () => this.done((G.wearIt(g.id), true), ''); }
+      }
+      c.appendChild(btn); list.appendChild(c);
+    });
+  }
+  done(ok, text) { $('#shopMsg').textContent = ok ? text : 'Olmadı: puanın ya da oyun şartın yetmiyor.'; this.render(); this.g.renderPick(); }
+  iap(g) { // ileride Google Play faturalandırma; şimdilik akışı gösterir
+    $('#iapTitle').textContent = g.mat + ' · ' + g.name; $('#iapImg').src = 'img/kiyafet/' + g.id + '-' + this.g.heroName + '.webp';
+    $('#iap').classList.remove('hide');
+  }
+}
+
 // Birlikte oyna: aynı odadaki oyuncular aynı labirentte, aynı zombilere karşı oynar (Firebase Realtime Database).
 // Odadaki etkin oyunculardan uid'i en küçük olan zombileri yönetir ve yayınlar; beyinler herkeste birlikte azalır.
 class Mate extends Mover { // odadaki diğer oyuncu: ağdan gelen konuma yumuşakça kayar
@@ -1364,7 +1476,7 @@ class Mate extends Mover { // odadaki diğer oyuncu: ağdan gelen konuma yumuşa
     this.c = ((Math.round(v.x) % w) + w) % w; this.r = Math.round(v.y);
   }
   update(dt) { const k = Math.min(1, dt * 12); this.ax += (this.v.x - this.ax) * k; this.ay += (this.v.y - this.ay) * k; }
-  draw(ctx, time, g) { this.figure(ctx, g.zmode ? g.zombified(this.v.k) : g.art.img[this.v.k], this.v.k, time * (g.zmode ? 9 : 13), 'rgba(124,255,107,.45)', { limp: g.zmode }); }
+  draw(ctx, time, g) { this.figure(ctx, g.zmode ? g.zombified(this.v.k) : g.gear.img(GEAR.some(x => x.id === this.v.o) ? this.v.o : '', this.v.k) || g.art.img[this.v.k], this.v.k, time * (g.zmode ? 9 : 13), 'rgba(124,255,107,.45)', { limp: g.zmode }); }
 }
 
 class Coop {
@@ -1455,7 +1567,7 @@ class Coop {
   }
   push() { // kendi konumum: değişmediyse 2 sn'de bir
     const g = this.g, h = g.hero, a = ['play', 'ready', 'dying', 'clear', 'pmenu'].includes(g.state) ? 1 : 0;
-    const o = { n: g.cloud.profile.name, k: g.heroName, x: +h.x.toFixed(2), y: +h.y.toFixed(2), fx: h.face[0], fy: h.face[1], m: h.moving ? 1 : 0, s: g.score, L: g.level, a };
+    const o = { n: g.cloud.profile.name, k: g.heroName, o: g.gear.worn ? g.gear.worn.id : '', x: +h.x.toFixed(2), y: +h.y.toFixed(2), fx: h.face[0], fy: h.face[1], m: h.moving ? 1 : 0, s: g.score, L: g.level, a };
     const key = JSON.stringify(o);
     if (key === this.last && (this.quiet = (this.quiet || 0) + 1) < 20) return Promise.resolve();
     this.last = key; this.quiet = 0;
@@ -1526,7 +1638,7 @@ class Game {
     this.snd = new Sound(); this.fx = new FX(); this.ads = (NATIVE ? new AdMobAds() : new Ads()); this.board = new Board();
     $('#name').value = Store.get('zombiName') || ''; this.renderBoard(); this.renderAccount();
     const hook = () => { this.cloud = window.ZCloud; FriendsUI.pending(); this.cloud.on(k => { this.panel.invite(); this.coop.pending(); this.renderAccount(); this.renderInbox(); this.panel.render(); if (k !== 'social') this.refreshBoard(); }); };
-    this.panel = new FriendsUI(this); this.coop = new Coop(this);
+    this.panel = new FriendsUI(this); this.coop = new Coop(this); this.gear = new Gear(); this.shop = new Shop(this);
     this.story = new Story(this); this.cmap = new CityMap(this);
     if (window.ZCloud) hook(); else addEventListener('zcloud', hook);
     this.best = +Store.get('zombiBest') || 0;
@@ -1574,12 +1686,13 @@ class Game {
   startNet(m) { // odadaki herkes aynı tohumla aynı labirentte başlar
     if (!(m.w >= 15 && m.w <= 99 && m.w % 4 === 3) || m.h !== MazeGen.H) return;
     this.snd.unlock(); this.player = this.cloud.profile.name; this.duel = null;
-    this.score = 0; this.lives = 3;
+    this.score = 0; this.lives = 3; this.runPts = 0;
     this.seed = m.s; this.dims = { w: m.w, h: m.h }; this.zmode = !!m.z; this.level = m.L || 1;
     this.loadLevel(); this.landscape();
     ['#lobby', '#menu', '#over'].forEach(q => $(q).classList.add('hide'));
     this.ready();
   }
+  points(n) { this.gear.earn(n); this.runPts = (this.runPts || 0) + n; }
   prey(z) { // zombinin kovaladığı en yakın oyuncu (birlikte oynarken odadakiler dahil)
     let best = null, d = 1e9;
     (this.state === 'play' ? [this.hero] : []).concat(this.coop.cast).forEach(p => { const k = Math.hypot(p.x - z.x, p.y - z.y); if (k < d) { d = k; best = p; } });
@@ -1596,7 +1709,7 @@ class Game {
     this.snd.unlock();
     const prof = this.cloud && this.cloud.profile;
     this.player = prof ? prof.name : ($('#name').value.trim() || 'Oyuncu').slice(0, 12); Store.set('zombiName', this.player);
-    this.score = 0; this.lives = 3;
+    this.score = 0; this.lives = 3; this.runPts = 0;
     this.setup(); this.landscape(); this.enter();
     $('#menu').classList.add('hide'); $('#over').classList.add('hide');
   }
@@ -1624,7 +1737,7 @@ class Game {
     this.power();
   }
   power() { // silah / kalp: zombiler korkar (birlikte oynarken kim alırsa herkes için)
-    this.fright = (this.level === 1 ? 10 : Math.max(4, 9 - this.level)) * this.perk('gun'); this.combo = 0;
+    this.fright = (this.level === 1 ? 10 : Math.max(4, 9 - this.level)) * this.perk('gun') * (this.gear.worn ? this.gear.worn.gun : 1); this.combo = 0;
     this.zombies.filter(z => z.wait <= 0 && !z.inPen(this.maze)).forEach(z => { z.scared = true; z.reverse(); });
   }
   vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
@@ -1639,22 +1752,29 @@ class Game {
       if (!z.scared && (this.powers.active('ghost') || this.powers.active('bolt'))) continue; // görünmez ya da donmuşken zarar yok
       if (z.scared) {
         this.addScore(200 << this.combo, z.px, z.py - 10); this.combo++;
+        this.points(2 + (this.coop.on && this.coop.cast.length ? 2 : 0)); // birlikte oynarken takım bonusu
         this.snd.shot(); this.fx.burst(z.px, z.py, '#7cff6b', 24, 150); this.shake = 0.15;
         z.reset(); z.wait = 2.5;
         if (this.coop.on && !this.coop.host) this.coop.kill(this.zombies.indexOf(z));
         continue;
       }
+      const armor = this.gear.block();
+      if (armor) { // zırh ısırığı engelledi: kısa koruma, set yıpranır
+        this.safe = 1.5; this.shake = 0.2; this.snd.power(); this.fx.burst(this.hero.px, this.hero.py, armor.color, 20, 110);
+        this.fx.text(this.hero.px, this.hero.py - 22, this.gear.d.own[armor.id] ? 'Zırh korudu!' : 'Zırh kırıldı!');
+        return;
+      }
       this.lives--; this.state = 'dying'; this.timer = 1.4; this.shake = 0.45;
       this.snd.die(); this.vibrate(250); this.fx.burst(this.hero.px, this.hero.py, '#ff3b3b', 26, 120);
       return;
     }
-    if (!this.maze.dots) { this.state = 'clear'; this.timer = 1.8; this.snd.level(); this.bonus = this.lives < 3; if (this.bonus) this.lives++; } // kayıp can varsa bölüm sonunda geri ver
+    if (!this.maze.dots) { this.points(5); this.state = 'clear'; this.timer = 1.8; this.snd.level(); this.bonus = this.lives < 3; if (this.bonus) this.lives++; } // kayıp can varsa bölüm sonunda geri ver
   }
   update(dt) {
     this.fx.update(dt);
     if (this.coop.on && this.state !== 'menu') this.coop.step(dt);
     if (this.shake > 0) this.shake -= dt;
-    if (this.state === 'play') return this.tick(dt);
+    if (this.state === 'play') { this.gear.play(dt); return this.tick(dt); }
     if (!['ready', 'dying', 'clear'].includes(this.state) || (this.timer -= dt) > 0) return;
     if (this.state === 'ready') { this.state = 'play'; this.fresh = false; }
     else if (this.state === 'clear' && this.coop.on) { this.level++; this.loadLevel(); this.coop.level(); this.ready(); } // birlikte: reklamsız, herkes aynı anda geçer
@@ -1694,6 +1814,7 @@ class Game {
     $('#dare').textContent = d ? 'Rövanş gönder' : 'Arkadaşına meydan oku'; $('#dareMsg').textContent = ''; $('#dareLink').classList.add('hide');
     this.record();
     $('#final').textContent = this.score;
+    this.gear.save(); $('#overPts').textContent = 'Bu oyunda +' + (this.runPts || 0) + ' market puanı · Toplam ' + this.gear.d.pts;
     $('#newBest').classList.toggle('hide', !this.recorded);
     $('#over').classList.remove('hide');
     $('#menuBest').textContent = this.best;
@@ -1886,7 +2007,7 @@ class Game {
     box.append(err);
   }
   renderPick() {
-    $('#pick').innerHTML = HEROES.map(([n, l]) => '<button data-h="' + n + '" class="' + (n === this.heroName ? 'on' : '') + '"><img src="' + (this.zpick ? this.zombified(n).toDataURL() : ART[n]) + '" alt="">' + l + '<small>' + (this.zpick ? PERKS[n].text.replace('silah', 'kalp') : PERKS[n].text) + '</small></button>').join('');
+    $('#pick').innerHTML = HEROES.map(([n, l]) => '<button data-h="' + n + '" class="' + (n === this.heroName ? 'on' : '') + '"><img src="' + (this.zpick ? this.zombified(n).toDataURL() : this.gear && this.gear.worn ? 'img/kiyafet/' + this.gear.worn.id + '-' + n + '.webp' : ART[n]) + '" alt="">' + l + '<small>' + (this.zpick ? PERKS[n].text.replace('silah', 'kalp') : PERKS[n].text) + '</small></button>').join('');
     Array.prototype.forEach.call($('#mode').querySelectorAll('button'), b => b.classList.toggle('on', b.getAttribute('data-m') === (this.zpick ? '1' : '0')));
     $('#tagline').textContent = this.zpick ? 'Zombi oldun: beyinleri ye, avcılardan kaç. Kalbi kapınca av sırası sende!' : 'Beyinleri topla, zombilerden kaç. Tabancayı alınca av sırası sende!';
   }
