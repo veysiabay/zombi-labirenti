@@ -1496,10 +1496,11 @@ class Coop {
     if (!old || !this.host || !g.zombies) return;
     Object.keys(v).forEach(i => { const z = g.zombies[+i]; if (z && v[i] !== old[i]) { z.reset(); z.wait = 2.5; } });
   }
-  kill(i) { this.rt.D.set(this.ref('kill/' + i), Date.now()).catch(() => {}); }
-  eat(c, r) { const g = this.g; this.rt.D.set(this.ref('eat/' + g.level + '/' + (r * g.maze.w + g.maze.wrap(c))), this.uid).catch(() => {}); }
+  kill(i) { if (this.rt) this.rt.D.set(this.ref('kill/' + i), Date.now()).catch(() => {}); }
+  eat(c, r) { const g = this.g; if (this.rt) this.rt.D.set(this.ref('eat/' + g.level + '/' + (r * g.maze.w + g.maze.wrap(c))), this.uid).catch(() => {}); }
   watch(L) { // bu bölümde başkalarının yediği beyinler bende de kaybolur
     if (this.eoff) this.eoff();
+    if (!this.rt) return;
     this.eoff = this.rt.D.onChildAdded(this.ref('eat/' + L), s => {
       const g = this.g, m = g.maze, i = +s.key, c = i % m.w, r = Math.floor(i / m.w);
       if (s.val() === this.uid || g.level !== L) return;
