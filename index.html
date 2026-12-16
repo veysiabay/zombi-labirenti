@@ -920,8 +920,6 @@ const ZOMBIE_ART = ['brute', 'chaser', 'brute', 'chaser'];
 const ZOMBIE_RING = ['rgba(255,59,59,.55)', 'rgba(180,107,255,.55)', 'rgba(255,159,67,.55)', 'rgba(46,230,255,.55)'];
 const HEART = '<svg viewBox="0 0 24 22"><path d="M12 21s-9-6.2-9-12.3C3 5.3 5.4 3 8.3 3c1.6 0 3 .8 3.7 2 .7-1.2 2.1-2 3.7-2C18.6 3 21 5.3 21 8.7 21 14.8 12 21 12 21z" fill="#ff4d6d" stroke="#ff4d6d" stroke-width="1.5"/></svg>';
 const HEART_EMPTY = HEART.replace('fill="#ff4d6d"', 'fill="none"').replace('stroke="#ff4d6d"', 'stroke="rgba(255,255,255,.35)"');
-const NECK = { brute: 0.27, chaser: 0.26 }; // zombilerde kafanın ayrıldığı yükseklik oranı
-const HIP = { defne: 0.5, bora: 0.52, ece: 0.5, clicker: 0.52, boss: 0.55, hero: 0.53, maya: 0.55, marcus: 0.56, brute: 0.56, chaser: 0.55 }; // bacakların başladığı yükseklik oranı
 const FACE = { defne: 1, bora: 1, ece: 1, clicker: 1, boss: 1, hero: -1, maya: 1, marcus: 1, brute: 1, chaser: -1 }; // görselin doğal baktığı yön
 const $ = s => document.querySelector(s);
 
@@ -1034,15 +1032,26 @@ class FX {
 }
 
 // Karakter görsellerini yükler; korkmuş/yanıp sönen hâlleri bir kez boyayıp saklar
+class Walk { // Gemini ile çizilmiş yürüme döngüleri: img/yurume/{ad}.webp, 6 kare yan yana, ayaklar aynı zeminde
+  static of(img) { // karakter resmine (ya da boyalı kopyasına) karşılık gelen kare şeridi
+    const base = img.walkKey && Walk.img[img.walkKey];
+    if (!base || !base.naturalWidth) return null;
+    return img.tinted ? img.ws || (img.ws = Art.paint(base, img.tinted[0], img.tinted[1])) : base;
+  }
+}
+Walk.N = 6; Walk.img = {};
+['hero', 'maya', 'marcus', 'defne', 'bora', 'ece', 'brute'].forEach(n => { const i = new Image(); i.src = 'img/yurume/' + n + '.webp'; Walk.img[n] = i; });
+
 class Art {
   constructor(done) {
     this.img = {};
     const names = Object.keys(ART);
     let left = names.length;
-    names.forEach(n => { const im = new Image(); im.onload = im.onerror = () => { if (!--left) done(); }; im.src = ART[n]; this.img[n] = im; });
+    names.forEach(n => { const im = new Image(); im.onload = im.onerror = () => { if (!--left) done(); }; im.src = ART[n]; im.walkKey = n; this.img[n] = im; });
   }
-  tint(name, color, a) {
-    const im = this.img[name], c = document.createElement('canvas');
+  tint(name, color, a) { const c = Art.paint(this.img[name], color, a); c.walkKey = name; c.tinted = [color, a]; return c; } // yürüme kareleri de aynı boyayı alır
+  static paint(im, color, a) {
+    const c = document.createElement('canvas');
     c.width = im.naturalWidth; c.height = im.naturalHeight;
     const x = c.getContext('2d');
     x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = a; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height);
@@ -1362,46 +1371,27 @@ class Mover {
     [this.c, this.tc] = [this.tc, this.c]; [this.r, this.tr] = [this.tr, this.r];
     this.t = 1 - this.t; this.dx = -this.dx; this.dy = -this.dy;
   }
-  // Tek kare görseli kalçadan böler; insan dengeli adım atar, zombi topallar,
-  // bir ayağını sürür, sendeler ve arada seğirir. ph: adım evresi (radyan)
+  // Yürüme: karakterin Gemini ile çizilmiş 6 karelik döngüsü varsa kareler oynar; yoksa resim bölünmeden
+  // bütün olarak hafifçe zıplar ve yalpalar (insan dengeli, zombi topallar, sendeler, arada seğirir). ph: adım evresi (radyan)
   figure(ctx, img, name, ph, ring, fx) {
     fx = fx || {};
-    const iw = img.width, ih = img.height, hy = Math.round(ih * HIP[name]);
-    const h = T * 1.3, s = h / ih, w = iw * s, m = this.moving, sp = Math.sin(ph);
-    let legs, bob, lean, side = 0;
-    if (!m) { legs = [0, 0]; bob = Math.sin(ph * 0.25) * 0.35; lean = fx.limp ? Math.sin(ph * 0.2) * 0.06 : 0; }
+    const m = this.moving, sp = Math.sin(ph), up = Math.abs(Math.cos(ph)), sheet = m && Walk.of(img);
+    const ih = sheet ? sheet.height : img.height, iw = sheet ? sheet.width / Walk.N : img.width, h = T * 1.3, w = iw * h / ih;
+    let bob = 0, lean = 0, side = 0, sq = 0;
+    if (!m) { bob = Math.sin(ph * 0.25) * 0.35; lean = fx.limp ? Math.sin(ph * 0.2) * 0.04 : 0; }
     else if (fx.limp) {
-      const step = Math.max(0, sp);
-      legs = [sp * 0.3, -0.1 - step * 0.06];        // sağlam bacak öne, diğeri geride sürünür
-      bob = step * 2 - 0.6;                          // adımda yükselir, sürükte çöker
-      const twitch = Math.sin(ph * 0.43 + this.i * 2) > 0.93 ? Math.sin(ph * 9) * 0.12 : 0;
-      lean = sp * 0.16 + twitch;                     // sendeleme + ani seğirme
-      side = sp * 1.3;
-    } else { legs = [sp * 0.24, -sp * 0.24]; bob = Math.abs(Math.cos(ph)) * 1.3; lean = sp * 0.05; }
+      const step = Math.max(0, sp), twitch = Math.sin(ph * 0.43 + this.i * 2) > 0.93 ? Math.sin(ph * 9) * 0.08 : 0;
+      bob = step * 1.6; lean = 0.05 + sp * 0.08 + twitch; side = sp * 1.1; sq = (1 - step) * 0.03; // sağlam adımda yükselir, sürükte çöker
+    } else { bob = up * (sheet ? 0.8 : 1.6); lean = sheet ? 0.04 : 0.03 + sp * 0.05; sq = (1 - up) * 0.025; }
     if (this.dx) this.lastX = this.dx;
     ctx.save();
     ctx.translate(this.px + (fx.shake ? (Math.random() - 0.5) * 1.4 : 0), this.py + T * 0.4);
     ctx.fillStyle = ring; ctx.beginPath(); ctx.ellipse(0, 0, T * 0.36, 2.8, 0, 0, 7); ctx.fill();
     if (fx.alpha !== undefined) { ctx.globalAlpha = fx.alpha; ctx.rotate(fx.rot); }
-    if ((this.lastX || 1) !== FACE[name]) ctx.scale(-1, 1);
-    ctx.translate(side, 0);
-    const hipY = -h + hy * s;
-    [[0, legs[0]], [iw / 2, legs[1]]].forEach(([sx, a]) => { // bacaklar
-      ctx.save();
-      ctx.translate((sx + iw / 4 - iw / 2) * s, hipY - Math.max(0, Math.sin(a)) * 1.5);
-      ctx.rotate(a);
-      ctx.drawImage(img, sx, hy, iw / 2 + 1, ih - hy, -iw / 4 * s, 0, (iw / 2 + 1) * s, (ih - hy) * s);
-      ctx.restore();
-    });
-    ctx.translate(0, hipY - bob); // gövde kalçadan yalpalar
-    ctx.rotate(lean);
-    const ny = NECK[name] ? Math.round(ih * NECK[name]) : 0;
-    ctx.drawImage(img, 0, ny, iw, hy + 3 - ny, -w / 2, (ny - hy) * s, w, (hy + 3 - ny) * s);
-    if (ny) { // kafa boyundan sarkar: gövdeyi geriden izler, yavaşça yuvarlanır
-      const loll = Math.sin(ph * 0.5 + this.i) * 0.14 - lean * 0.8 + (m ? Math.cos(ph) * 0.06 : 0);
-      ctx.translate(0, (ny - hy) * s + Math.abs(loll) * 2); ctx.rotate(loll);
-      ctx.drawImage(img, 0, 0, iw, ny + 2, -w / 2, -ny * s, w, (ny + 2) * s);
-    }
+    if ((this.lastX || 1) !== (sheet ? 1 : FACE[name])) ctx.scale(-1, 1); // yürüme kareleri sağa bakar
+    ctx.translate(side, -bob); ctx.rotate(lean); ctx.scale(1 + sq, 1 - sq); // ayak tabanından eğilir, basarken hafif ezilir
+    if (sheet) ctx.drawImage(sheet, Math.floor((ph / 6.2832 % 1 + 1) % 1 * Walk.N) * iw, 0, iw, ih, -w / 2, -h, w, h);
+    else ctx.drawImage(img, -w / 2, -h, w, h);
     ctx.restore();
   }
   update(dt, g) {
