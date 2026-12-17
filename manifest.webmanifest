@@ -9,7 +9,8 @@
   "display_override": [
     "fullscreen",
     "standalone",
-    "tabbed"
+    "tabbed",
+    "window-controls-overlay"
   ],
   "orientation": "landscape",
   "background_color": "#050c09",

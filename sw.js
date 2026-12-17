@@ -15,3 +15,8 @@ const widget = w => Promise.all([fetch(w.definition.msAcTemplate).then(r => r.te
   .then(([template, data]) => self.widgets.updateByTag(w.definition.tag, { template, data }));
 self.addEventListener('widgetinstall', e => e.waitUntil(widget(e.widget)));
 self.addEventListener('widgetresume', e => e.waitUntil(widget(e.widget)));
+self.addEventListener('push', e => { // sunucudan gelen bildirimi göster
+  const d = e.data ? (() => { try { return e.data.json(); } catch (_) { return { body: e.data.text() }; } })() : {};
+  e.waitUntil(self.registration.showNotification(d.title || 'Zombi Labirenti', { body: d.body || 'Zombiler seni bekliyor!', icon: 'img/icon-192.png', data: d.url || './' }));
+});
+self.addEventListener('notificationclick', e => { e.notification.close(); e.waitUntil(self.clients.openWindow(e.notification.data || './')); });
