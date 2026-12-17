@@ -7,6 +7,10 @@
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8397537204121017" data-adbreak-test="on" crossorigin="anonymous"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#06100c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <title>Zombi Labirenti</title>
 <meta name="claude:search" content="Zombi Labirenti, labirentte beyin toplayan bir insanı yönettiğin, peşine düşen zombilerden kaçtığın arcade tarzı bir labirent-kovalamaca oyunu. Tabancayı alınca zombiler kaçar ve vurulabilir. Neon yeşil gece labirenti, efektler, sesler, dokunmatik yön tuşları ve klavye desteği.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2936,6 +2940,7 @@ class Game {
 }
 
 const art = new Art(() => new Game(art));
+if ('serviceWorker' in navigator && !NATIVE && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); // PWA (Windows mağazası)
 }
 </script>
 </body>

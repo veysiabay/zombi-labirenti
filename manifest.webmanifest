@@ -1,0 +1,40 @@
+{
+  "name": "Zombi Labirenti",
+  "short_name": "Zombi Labirenti",
+  "description": "Kıyamet sonrası labirentte beyinleri topla, zombilerden kaç.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "landscape",
+  "background_color": "#050c09",
+  "theme_color": "#06100c",
+  "lang": "tr",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "img/icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
