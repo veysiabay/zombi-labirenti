@@ -849,6 +849,7 @@ const LANG = new Lang({
 "Son parça. Al ve antene koş.": ["The last piece. Take it and run to the antenna.", "Das letzte Teil. Nimm es und lauf zur Antenne.", "La última pieza. Tómala y corre a la antena.", "القطعة الأخيرة. خذها واركض إلى الهوائي."],
 "Güneş doğuyor… ve yakmıyor.": ["The sun is rising… and it doesn't burn.", "Die Sonne geht auf… und sie brennt nicht.", "Sale el sol… y no quema.", "الشمس تشرق… ولا تحرق."],
 "Panzehir yayıldı!": ["The antidote has spread!", "Das Gegenmittel hat sich ausgebreitet!", "¡El antídoto se ha propagado!", "انتشر الترياق!"],
+"Market ana menüde ve oyun içindeki ☰ Menü'de; oyun sırasında labirentte market yok.": ["The Shop is in the main menu and in the in-game ☰ Menu; there is no shop inside the maze during play.", "Der Shop ist im Hauptmenü und im ☰ Menü im Spiel; im Labyrinth gibt es während des Spiels keinen Shop.", "La Tienda está en el menú principal y en el ☰ Menú del juego; no hay tienda dentro del laberinto durante la partida.", "المتجر في القائمة الرئيسية وفي ☰ القائمة أثناء اللعب؛ لا يوجد متجر داخل المتاهة أثناء اللعب."],
 });
 window.T = (s, ...a) => LANG.t(s, ...a);
 document.addEventListener('DOMContentLoaded', () => LANG.start());
