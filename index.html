@@ -2550,7 +2550,7 @@ class Game {
     else if (this.state === 'clear') this.banner(ctx, 'Seviye tamam!', this.bonus ? '+1 can kazandın' : '');
     const stop = ['play', 'ready', 'pause'].includes(this.state) && this.zombies.some(z => z.clicker); // Kakırdayan katında altta DUR tuşu
     if (stop !== this.stopShown) { this.stopShown = stop; $('#stopBtn').classList.toggle('hide', !stop); }
-    const pad = this.touch && ['play', 'ready', 'pause'].includes(this.state); // dokunmatikte şeffaf yön tuşları
+    const pad = ['play', 'ready', 'pause'].includes(this.state); // her cihazda şeffaf yön tuşları
     if (pad !== this.padShown) { this.padShown = pad; $('#pad').classList.toggle('on', pad); }
     $('#score').textContent = this.score; $('#best').textContent = this.best; $('#level').textContent = this.place.name + ' · Kat ' + this.floorNo + '/' + FLOORS;
     if (this.shownLives !== this.lives) { this.shownLives = this.lives; let h = ''; for (let i = 0; i < 3; i++) h += i < this.lives ? HEART : HEART_EMPTY; $('#lives').innerHTML = h; }
@@ -2767,7 +2767,6 @@ class Game {
     $('#pmQuit').addEventListener('click', () => this.home());
     $('#home').addEventListener('click', () => this.home());
     $('#stopBtn').addEventListener('pointerdown', e => { e.preventDefault(); if (this.state === 'play') this.hero.halt(); });
-    this.touch = matchMedia('(pointer:coarse)').matches;
     $('#pad').addEventListener('pointerdown', e => { const d = e.target.dataset.d; if (d) { e.preventDefault(); this.steer(d.split(',').map(Number)); } });
     $('#sound').addEventListener('click', () => { this.snd.unlock(); this.snd.toggle(); this.syncSound(); });
     addEventListener('keydown', e => {
