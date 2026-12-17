@@ -43,25 +43,36 @@
       "src": "img/ekran/1-menu.webp",
       "sizes": "1920x1080",
       "type": "image/webp",
-      "form_factor": "wide"
+      "form_factor": "wide",
+      "label": "Zombi Labirenti"
     },
     {
       "src": "img/ekran/3-game.webp",
       "sizes": "1920x1080",
       "type": "image/webp",
-      "form_factor": "wide"
+      "form_factor": "wide",
+      "label": "Zombi Labirenti"
     },
     {
       "src": "img/ekran/2-map.webp",
       "sizes": "1920x1080",
       "type": "image/webp",
-      "form_factor": "wide"
+      "form_factor": "wide",
+      "label": "Zombi Labirenti"
     },
     {
       "src": "img/ekran/4-zombie.webp",
       "sizes": "1920x1080",
       "type": "image/webp",
-      "form_factor": "wide"
+      "form_factor": "wide",
+      "label": "Zombi Labirenti"
+    },
+    {
+      "src": "img/ekran/dikey.webp",
+      "sizes": "1080x1920",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Zombi Labirenti"
     }
   ],
   "dir": "auto",
@@ -190,5 +201,13 @@
       "auth": false,
       "update": 86400
     }
-  ]
+  ],
+  "tab_strip": {
+    "home_tab": {
+      "params": {}
+    },
+    "new_tab_button": {
+      "url": "./"
+    }
+  }
 }
