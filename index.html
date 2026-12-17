@@ -334,6 +334,16 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
 <script>
 // Android uygulaması (Capacitor) mı? Her iki betik de kullanır
 window.NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+class Pwa { // Windows/PWA girişleri: kısayol, paylaşım, web+zombi: protokolü ve .zombi dosyasıyla gelen oyun linkleri
+  static link(s) { const m = /[?&](f|r|oda)=[^\s&#"]+/.exec(s || ''); if (m) location.replace('./?' + m[0].slice(1)); return !!m; }
+  static intake() {
+    const p = new URLSearchParams(location.search);
+    if (!['f', 'r', 'oda'].some(k => p.has(k))) Pwa.link([p.get('link'), p.get('url'), p.get('text')].join(' '));
+    if ('launchQueue' in window) launchQueue.setConsumer(l => (l.files || []).forEach(f => f.getFile().then(x => x.text()).then(Pwa.link)));
+  }
+  static shortcut() { const q = { market: '#shopBtn', kurallar: '#rulesBtn', zombi: '#mode [data-m="1"]' }[new URLSearchParams(location.search).get('ac')]; const b = q && document.querySelector(q); if (b) b.click(); }
+}
+Pwa.intake();
 </script>
 <script type="module">
 // Firebase: Google girişi + ortak sıralama. Bu ayarlar gizli değildir; güvenliği Firestore kuralları sağlar.
@@ -2939,8 +2949,8 @@ class Game {
   }
 }
 
-const art = new Art(() => new Game(art));
-if ('serviceWorker' in navigator && !NATIVE && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); // PWA (Windows mağazası)
+const art = new Art(() => { new Game(art); Pwa.shortcut(); });
+if ('serviceWorker' in navigator && !NATIVE && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then(r => r.sync && r.sync.register('guncelle')).catch(() => {}); // PWA (Windows mağazası) + arka plan eşitleme
 }
 </script>
 </body>

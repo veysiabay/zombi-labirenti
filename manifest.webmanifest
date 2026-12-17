@@ -8,7 +8,8 @@
   "display": "fullscreen",
   "display_override": [
     "fullscreen",
-    "standalone"
+    "standalone",
+    "tabbed"
   ],
   "orientation": "landscape",
   "background_color": "#050c09",
@@ -35,6 +36,159 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "img/ekran/1-menu.webp",
+      "sizes": "1920x1080",
+      "type": "image/webp",
+      "form_factor": "wide"
+    },
+    {
+      "src": "img/ekran/3-game.webp",
+      "sizes": "1920x1080",
+      "type": "image/webp",
+      "form_factor": "wide"
+    },
+    {
+      "src": "img/ekran/2-map.webp",
+      "sizes": "1920x1080",
+      "type": "image/webp",
+      "form_factor": "wide"
+    },
+    {
+      "src": "img/ekran/4-zombie.webp",
+      "sizes": "1920x1080",
+      "type": "image/webp",
+      "form_factor": "wide"
+    }
+  ],
+  "dir": "auto",
+  "prefer_related_applications": false,
+  "related_applications": [
+    {
+      "platform": "play",
+      "url": "https://play.google.com/store/apps/details?id=com.veysiabay.zombilabirenti",
+      "id": "com.veysiabay.zombilabirenti"
+    }
+  ],
+  "scope_extensions": [
+    {
+      "type": "origin",
+      "origin": "https://veysiabay.github.io"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Zombi modu",
+      "short_name": "Zombi",
+      "description": "Zombi modunda başla",
+      "url": "./?ac=zombi",
+      "icons": [
+        {
+          "src": "img/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Market",
+      "short_name": "Market",
+      "description": "Zırh, silah ve kıyafetler",
+      "url": "./?ac=market",
+      "icons": [
+        {
+          "src": "img/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Kurallar",
+      "short_name": "Kurallar",
+      "description": "Oyunun kuralları",
+      "url": "./?ac=kurallar",
+      "icons": [
+        {
+          "src": "img/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "file_handlers": [
+    {
+      "action": "./",
+      "accept": {
+        "application/x-zombi-labirenti": [
+          ".zombi"
+        ]
+      },
+      "icons": [
+        {
+          "src": "img/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ],
+      "launch_type": "single-client"
+    }
+  ],
+  "protocol_handlers": [
+    {
+      "protocol": "web+zombi",
+      "url": "./?link=%s"
+    }
+  ],
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  },
+  "edge_side_panel": {
+    "preferred_width": 480
+  },
+  "launch_handler": {
+    "client_mode": [
+      "navigate-existing",
+      "auto"
+    ]
+  },
+  "handle_links": "preferred",
+  "widgets": [
+    {
+      "name": "Zombi Labirenti",
+      "short_name": "Zombi",
+      "description": "Rekorun ve hızlı başlat",
+      "tag": "rekor",
+      "template": "rekor",
+      "ms_ac_template": "widgets/rekor.json",
+      "data": "widgets/rekor-data.json",
+      "type": "application/json",
+      "screenshots": [
+        {
+          "src": "img/ekran/3-game.webp",
+          "sizes": "1920x1080",
+          "label": "Oyun"
+        }
+      ],
+      "icons": [
+        {
+          "src": "img/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ],
+      "auth": false,
+      "update": 86400
     }
   ]
 }
