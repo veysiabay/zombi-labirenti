@@ -698,6 +698,10 @@ const LANG = new Lang({
 "🎁 Hediye et": ["🎁 Gift", "🎁 Schenken", "🎁 Regalar", "🎁 إهداء"],
 "Yıprandı": ["Worn out", "Abgenutzt", "Desgastado", "مهترئ"],
 "Önce hediye alacak oyuncunun adını yaz.": ["First type the name of the player who gets the gift.", "Gib zuerst den Namen des Spielers ein, der das Geschenk erhält.", "Primero escribe el nombre del jugador que recibe el regalo.", "اكتب أولًا اسم اللاعب الذي سيستلم الهدية."],
+"Yukarı": ["Up", "Hoch", "Arriba", "أعلى"],
+"Sol": ["Left", "Links", "Izquierda", "يسار"],
+"Sağ": ["Right", "Rechts", "Derecha", "يمين"],
+"Aşağı": ["Down", "Runter", "Abajo", "أسفل"],
 });
 window.T = (s, ...a) => LANG.t(s, ...a);
 document.addEventListener('DOMContentLoaded', () => LANG.start());

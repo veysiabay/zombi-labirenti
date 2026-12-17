@@ -79,6 +79,9 @@ body{background:#050c09 radial-gradient(120% 80% at 50% 0%,#1b4a30 0%,#0b1d14 45
 #friends .board{max-width:400px}
 #stopBtn{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:5;padding:12px 46px;border-radius:40px;background:rgba(0,0,0,.18);border:2px solid rgba(255,255,255,.75);color:#fff;text-shadow:0 0 8px rgba(0,0,0,.8);box-shadow:0 0 14px rgba(255,255,255,.18);font:700 22px Fredoka,system-ui,sans-serif;letter-spacing:.18em;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:none}
 #stopBtn:active{background:rgba(255,60,60,.35)}#stopBtn.hide{display:none}
+#pad{position:absolute;left:18px;bottom:18px;z-index:5;display:none;grid-template:repeat(3,52px)/repeat(3,52px);opacity:.45;touch-action:none}
+#pad.on{display:grid}#pad button{border-radius:14px;background:rgba(0,0,0,.15);border:2px solid rgba(255,255,255,.8);color:#fff;font-size:22px;padding:0}
+#pad button:active{background:rgba(255,255,255,.35)}#pad [data-d='0,-1']{grid-area:1/2}#pad [data-d='-1,0']{grid-area:2/1}#pad [data-d='1,0']{grid-area:2/3}#pad [data-d='0,1']{grid-area:3/2}
 #race{z-index:13}#raceCount{font-size:110px;font-weight:700;line-height:1;color:#ffcf3f;text-shadow:0 0 30px rgba(255,207,63,.6);min-height:110px}
 #invite{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:30;display:flex;gap:8px;align-items:center;padding:10px 14px;border-radius:14px;background:rgba(8,16,10,.95);border:1px solid #7cff6b;box-shadow:0 0 24px rgba(124,255,107,.35);max-width:94vw;animation:lnIn .3s ease-out}
 #invite.hide{display:none}#invite span{font-weight:600}#invite .btn{margin:0}
@@ -200,6 +203,7 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
   <div id="stage">
     <canvas id="c"></canvas>
     <button id="stopBtn" class="hide" aria-label="Dur">DUR</button>
+    <div id="pad"><button data-d="0,-1" aria-label="Yukarı">▲</button><button data-d="-1,0" aria-label="Sol">◀</button><button data-d="1,0" aria-label="Sağ">▶</button><button data-d="0,1" aria-label="Aşağı">▼</button></div>
     <div id="menu" class="ov">
       <div class="mwrap">
         <section class="mhero">
@@ -2546,6 +2550,8 @@ class Game {
     else if (this.state === 'clear') this.banner(ctx, 'Seviye tamam!', this.bonus ? '+1 can kazandın' : '');
     const stop = ['play', 'ready', 'pause'].includes(this.state) && this.zombies.some(z => z.clicker); // Kakırdayan katında altta DUR tuşu
     if (stop !== this.stopShown) { this.stopShown = stop; $('#stopBtn').classList.toggle('hide', !stop); }
+    const pad = this.touch && ['play', 'ready', 'pause'].includes(this.state); // dokunmatikte şeffaf yön tuşları
+    if (pad !== this.padShown) { this.padShown = pad; $('#pad').classList.toggle('on', pad); }
     $('#score').textContent = this.score; $('#best').textContent = this.best; $('#level').textContent = this.place.name + ' · Kat ' + this.floorNo + '/' + FLOORS;
     if (this.shownLives !== this.lives) { this.shownLives = this.lives; let h = ''; for (let i = 0; i < 3; i++) h += i < this.lives ? HEART : HEART_EMPTY; $('#lives').innerHTML = h; }
   }
@@ -2761,6 +2767,8 @@ class Game {
     $('#pmQuit').addEventListener('click', () => this.home());
     $('#home').addEventListener('click', () => this.home());
     $('#stopBtn').addEventListener('pointerdown', e => { e.preventDefault(); if (this.state === 'play') this.hero.halt(); });
+    this.touch = matchMedia('(pointer:coarse)').matches;
+    $('#pad').addEventListener('pointerdown', e => { const d = e.target.dataset.d; if (d) { e.preventDefault(); this.steer(d.split(',').map(Number)); } });
     $('#sound').addEventListener('click', () => { this.snd.unlock(); this.snd.toggle(); this.syncSound(); });
     addEventListener('keydown', e => {
       if (e.target.tagName === 'INPUT' && e.key !== 'Enter') return; // ad yazarken oyun tuşlarını yok say
