@@ -70,20 +70,23 @@ service cloud.firestore {
     // Market cüzdanı: wallets/{uid} = { pts, min, bk, days, dayAt, own: {set: dayanıklılık}, wear, op, k, at }
     // bk: insan modunda sırayla yenilen boss sayısı (0-7); yazım başına en fazla 1 artar, düşmez.
     // op 'sync': puan ve süre yalnızca geçen zamana göre sınırlı artar, dayanıklılık yalnızca azalır, gün en erken 12 saatte bir artar.
-    // op 'buy' / 'fix': fiyat, şart ve dayanıklılık sunucu tarafında denetlenir. Altın ve elmas puanla alınamaz (PRICE'ta yok).
-    function PRICE() { return { 'ahsap': 100, 'demir': 300, 'bakir': 550, 'celik': 1000 }; }
-    function FIX() { return { 'ahsap': 50, 'demir': 150, 'bakir': 275, 'celik': 500 }; }
-    function DUR() { return { 'ahsap': 100, 'demir': 200, 'bakir': 280, 'celik': 450, 'altin': 900, 'elmas': 1500 }; }
-    function NEEDBOSS() { return { 'ahsap': 1, 'demir': 2, 'bakir': 4, 'celik': 7 }; }
+    // op 'buy' / 'fix': fiyat, şart ve dayanıklılık sunucu tarafında denetlenir. Altın ve elmas kilitli: NEEDOWN'daki önceki set de gerekir.
+    function PRICE() { return { 'ahsap': 100, 'demir': 300, 'bakir': 550, 'celik': 1000, 'kevlar': 1500, 'titan': 2000, 'obsidyen': 2600, 'plazma': 3200, 'altin': 5000, 'elmas': 8000, 'kopek': 400, 'kopekzirh': 700 }; }
+    function FIX() { return { 'ahsap': 50, 'demir': 150, 'bakir': 275, 'celik': 500, 'kevlar': 750, 'titan': 1000, 'obsidyen': 1300, 'plazma': 1600, 'altin': 2500, 'elmas': 4000, 'kopek': 200, 'kopekzirh': 350 }; }
+    function DUR() { return { 'ahsap': 100, 'demir': 200, 'bakir': 280, 'celik': 450, 'kevlar': 550, 'titan': 650, 'obsidyen': 750, 'plazma': 850, 'altin': 1200, 'elmas': 2000, 'kopek': 2, 'kopekzirh': 300 }; }
+    function NEEDBOSS() { return { 'ahsap': 1, 'demir': 2, 'bakir': 4, 'celik': 7, 'kevlar': 8, 'titan': 9, 'obsidyen': 9, 'plazma': 9, 'altin': 9, 'elmas': 9, 'kopek': 1, 'kopekzirh': 2 }; }
+    function NEEDOWN() { return { 'altin': 'plazma', 'elmas': 'altin', 'kopekzirh': 'kopek' }; }
     function bk(d) { return 'bk' in d ? d.bk : 0; }
-    function NEEDMIN() { return { 'ahsap': 15, 'demir': 60, 'bakir': 180, 'celik': 420 }; }
+    function NEEDMIN() { return { 'ahsap': 15, 'demir': 60, 'bakir': 180, 'celik': 420, 'kevlar': 600, 'titan': 900, 'obsidyen': 1200, 'plazma': 1500, 'altin': 2400, 'elmas': 3600, 'kopek': 30, 'kopekzirh': 60 }; }
     function lower(n, o, k) { return !(k in n) || (k in o && n[k] is int && n[k] >= 0 && n[k] <= o[k]); }
     function walletSync(n, o) {
       let secs = (request.time - o.at).seconds();
       return n.op == 'sync'
         && n.own.keys().hasOnly(o.own.keys()) && o.own.keys().hasOnly(n.own.keys()) // hediye edilen set eski kopyayla silinemez
         && lower(n.own, o.own, 'ahsap') && lower(n.own, o.own, 'demir') && lower(n.own, o.own, 'bakir')
-        && lower(n.own, o.own, 'celik') && lower(n.own, o.own, 'altin') && lower(n.own, o.own, 'elmas')
+        && lower(n.own, o.own, 'celik') && lower(n.own, o.own, 'kevlar') && lower(n.own, o.own, 'titan') && lower(n.own, o.own, 'obsidyen')
+        && lower(n.own, o.own, 'plazma') && lower(n.own, o.own, 'altin') && lower(n.own, o.own, 'elmas')
+        && lower(n.own, o.own, 'kopek') && lower(n.own, o.own, 'kopekzirh')
         && n.pts >= o.pts && n.pts - o.pts <= 30 + secs
         && n.min >= o.min && n.min - o.min <= secs / 60.0 + 0.2
         && bk(n) is int && bk(n) >= bk(o) && bk(n) <= bk(o) + 1 && bk(n) <= 9
@@ -104,7 +107,7 @@ service cloud.firestore {
     function walletBuy(n, o) {
       return n.op == 'buy' && n.k in PRICE() && !(n.k in o.own) && same(n, o)
         && n.own[n.k] == DUR()[n.k] && n.pts == o.pts - PRICE()[n.k]
-        && bk(o) >= NEEDBOSS()[n.k] && o.min >= NEEDMIN()[n.k];
+        && bk(o) >= NEEDBOSS()[n.k] && o.min >= NEEDMIN()[n.k] && (!(n.k in NEEDOWN()) || NEEDOWN()[n.k] in o.own);
     }
     function walletFix(n, o) {
       return n.op == 'fix' && n.k in PRICE() && n.k in o.own && o.own[n.k] == 0 && same(n, o)
