@@ -161,6 +161,7 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
 .mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .mgrid .ghost{padding:9px 4px;font-size:14px;border-radius:14px;border-width:1px;background:rgba(255,255,255,.04)}
 #menu #name{width:100%;box-sizing:border-box}
+#langSel{background:transparent;color:inherit;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:2px 6px;font:inherit}#langSel option{color:#000}
 .mfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}.mfoot b{color:#ffcf3f}
 @media (max-width:760px),(max-height:520px){
   .mwrap{grid-template-columns:1fr 1.2fr;gap:12px;padding:8px 0;width:96vw}
@@ -184,6 +185,7 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
   .adbox{height:110px}
 }
 </style>
+<script src="lang.js"></script>
 </head>
 <body>
 <div id="app">
@@ -223,6 +225,7 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
       <h2>Market</h2>
       <p id="shopInfo" class="hint"></p>
       <button id="shopLogin" class="btn hide">Google ile giriş</button>
+      <p id="shopAdmin" class="hint hide">Yönetici · hediye alacak oyuncu: <input id="giftName" maxlength="12" placeholder="Oyuncu adı" aria-label="Oyuncu adı" autocomplete="off"></p>
       <div id="shopList" class="shop"></div>
       <p id="shopMsg" class="hint"></p>
       <button id="shopClose" class="btn ghost">Kapat</button>
@@ -404,7 +407,7 @@ if (CFG.apiKey) {
       autoClaim(u, n) { // ilk girişte Google adından "Ad S." üretilir; alınmışsa sonuna sayı eklenir
         const w = (u.displayName || '').trim().split(/\s+/).filter(Boolean);
         const tail = (w.length > 1 ? ' ' + w[w.length - 1][0].toLocaleUpperCase('tr') + '.' : '') + (n > 1 ? n : '');
-        const first = w[0] ? w[0][0].toLocaleUpperCase('tr') + w[0].slice(1) : 'Oyuncu';
+        const first = w[0] ? w[0][0].toLocaleUpperCase('tr') + w[0].slice(1) : T('Oyuncu');
         const name = (first.slice(0, 12 - tail.length) + tail).trim();
         return this.claim(name).catch(e => { if (e && e.code === 'permission-denied' && n < 9) return this.autoClaim(u, n + 1); });
       }
@@ -432,6 +435,21 @@ if (CFG.apiKey) {
         }, () => cb(null));
       }
       walletNow() { return F.getDocFromServer(F.doc(db, 'wallets', this.user.uid)).then(d => d.data()); } // satın almadan önce sunucunun son hâli
+      isAdmin() { // yönetici e-postası açık yazılmaz: küçük harfli adresin SHA-256 özeti karşılaştırılır (sunucu kuralı da aynısını denetler)
+        const u = this.user;
+        if (!u || !u.email || !u.emailVerified || !crypto.subtle) return Promise.resolve(false);
+        return crypto.subtle.digest('SHA-256', new TextEncoder().encode(u.email.toLowerCase()))
+          .then(b => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('') === '09aa7d03b31a86e32fa091c1e07a16b58afdaa46afcca2b3e775a82c63d29e9b');
+      }
+      uidOf(name) { return F.getDoc(F.doc(db, 'names', name.trim().toLocaleLowerCase('tr'))).then(d => d.exists() ? d.data().uid : null); }
+      grant(uid, k, dur) { // yönetici: oyuncunun cüzdanına seti tam dayanıklılıkla ekler (kural: op 'grant')
+        const ref = F.doc(db, 'wallets', uid);
+        return F.getDocFromServer(ref).then(d => {
+          if (!d.exists()) throw new Error('nowallet');
+          const w = d.data(), own = Object.assign({}, w.own); own[k] = dur;
+          return F.setDoc(ref, Object.assign({}, w, { own, op: 'grant', k, wear: uid === this.user.uid ? k : w.wear, at: F.serverTimestamp() }));
+        });
+      }
       saveWallet(w, newDay) { return F.setDoc(F.doc(db, 'wallets', this.user.uid), Object.assign({}, w, { at: F.serverTimestamp(), dayAt: newDay ? F.serverTimestamp() : w.dayAt })); }
       progress() { return this.user ? F.getDoc(F.doc(db, 'progress', this.user.uid)).then(d => d.exists() ? d.data() : {}) : Promise.resolve(null); } // kalınan bina
       saveProgress(m, L, M) { if (!this.user) return; const o = {}; o[m] = L; if (M) o['M' + m] = M; F.setDoc(F.doc(db, 'progress', this.user.uid), o, { merge: true }).catch(() => {}); }
@@ -532,7 +550,7 @@ const SAGA = {
         f3: [['maya', 'Son sokak. Örnek kabı neredeyse doldu.'], ['marcus', 'Barikatın başında biri var. Üniforması yırtık ama yeleği hâlâ üstünde.'], ['hero', 'O yelek… Emre. Çocukluk arkadaşım. O gece barikatı benim için açan oydu.'], ['hero', '"Git Kaan, ben buradayım" dedi. Arkamdan sürüyü tek başına durdurdu.'], ['boss', 'Kim… var orada… Barikat… kapalı… kimse… geçmeyecek…'], ['maya', 'Seni tanımıyor, Kaan. Artık yalnızca emri hatırlıyor.'], ['hero', 'O zaman bu sefer ben onu durduracağım. Sözüm olsun, Emre.'], ['marcus', 'Silahı al, defalarca vurman gerekecek. Kuzeyde hastanenin ışıkları yanıyor; sonra oraya.']],
         out: [['hero', 'Emre yere çöktü. Yeleğinin cebinde bir fotoğraf: ikimiz, on yaşında, bu sokakta.'], ['marcus', 'Onu sen öldürmedin, Kaan. Salgın öldürdü. Sen sadece uyuttun.'], ['maya', 'İlk örnek tamam. Ama tek başına işe yaramaz; doku kayıtları lazım.'], ['marcus', 'Kayıtlar nerede?'], ['maya', 'Hastanenin bodrumunda… Orada çalışmıştım.'], ['hero', 'Bunu ilk defa söylüyorsun, Maya.']] },
       { in: [['radio', 'Hastaneye hoş geldiniz. Kayıtlar bodrumda; Maya yerini bilir.'], ['marcus', 'Bu ses bizi nereden tanıyor?'], ['maya', 'Bilmiyorum. Ama haklı: arşiv en alt katta.'], ['hero', 'Koridorlar yatak dolu. Hastalar… hâlâ hareket ediyor.'], ['maya', 'Onlar artık hasta değil. Örnekleri al, durma.']],
-        f2: [['hero', 'Bu yatağın etiketinde senin imzan var, Maya.'], ['maya', 'Deney gönüllüleriydi. Hepsi kâğıt imzaladı.'], ['marcus', 'Gönüllü… Burada kimse gönüllü gibi durmuyor.'], ['marcus', 'Sessiz olun… Koridorun sonunda bir şey tıkırdıyor.'], ['maya', 'Bu bir Kakırdayan. Enfeksiyon gözlerini yemiş; kör ama kulakları çok iyi duyuyor.'], ['maya', 'Çıngırak sesini duyunca DURUN! Kıpırdarsanız bizden beş kat hızlı koşar. Durursanız o da durur.'], ['marcus', 'Silahı alırsan yine üstüne gelir ama bu sefer yanına gelince canı yanar. Üç kez vurursan ölür. Yine de sen durursan o da durur.'], ['hero', 'Anlaşıldı. Çıngırak çalarken taş kesileceğim.']],
+        f2: [['hero', 'Bu yatağın etiketinde senin imzan var, Maya.'], ['maya', 'Deney gönüllüleriydi. Hepsi kâğıt imzaladı.'], ['marcus', 'Gönüllü… Burada kimse gönüllü gibi durmuyor.'], ['marcus', 'Sessiz olun… Koridorun sonunda bir şey tıkırdıyor.'], ['maya', 'Bu bir Kakırdayan. Enfeksiyon gözlerini yemiş; kör ama kulakları çok iyi duyuyor.'], ['maya', 'O boğuk kakırtıyı duyunca DURUN! Kıpırdarsanız bizden beş kat hızlı koşar. Durursanız o da durur.'], ['marcus', 'Silahı alırsan yine üstüne gelir ama bu sefer yanına gelince canı yanar. Üç kez vurursan ölür. Yine de sen durursan o da durur.'], ['hero', 'Anlaşıldı. Kakırdamaya başlayınca taş kesileceğim.']],
         f3: [['marcus', 'Bodrum kapısı açık. Biri bizden önce gelmiş.'], ['maya', 'Ya da hiç kapanmamış.'], ['hero', 'Bu koridoru hatırlıyorum. Annem son haftasını burada, 214 numaralı odada geçirdi.'], ['maya', 'Doktoru kimdi?'], ['hero', 'Başhekim Selim Bey. Her gece nöbetten sonra annemin başında beklerdi. "Onu bırakmayacağım" demişti.'], ['hero', 'Annem öldüğü sabah elimi tutup ağladı. O günden beri buraya adım atmadım.'], ['boss', 'Hastalarım… yataklarına… dönsün… Kimse… taburcu… olmayacak…'], ['maya', 'Hâlâ hastalarını çağırıyor! Belli aralıklarla yenisi yataktan kalkıyor.'], ['marcus', 'Onun çağırdıkları zayıf, tek atışta düşerler. Ama asıl hedef Başhekim.'], ['hero', 'Bu sefer ben sizi bırakmayacağım, hocam.']],
         out: [['hero', 'Cebinden annemin hasta bilekliği çıktı. Bunca yıl saklamış.'], ['maya', 'Kurtaramadığı hastayı hiç unutmamış.'], ['hero', 'Ben de unutmadım hocam. Teşekkür ederim.'], ['maya', 'Kayıtları buldum. Dozu biri değiştirmiş; formül benim ama sayılar değil.'], ['marcus', 'Kim değiştirdi?'], ['maya', 'Kaydın devamı garın emanet dolabında. Kaan, oraya paket götürmüştün.'], ['hero', 'O gece… evet. Tren kalkmadan 14 numaralı dolaba bıraktım.']] },
       { in: [['hero', 'Burası benim rotamdı. Her gece 02.10 treni, her gece aynı dolap.'], ['radio', 'Son tren 02.14\'te kalktı. Kapılar o an açıldı.'], ['marcus', '02.14… Salgının başladığı dakika.'], ['maya', 'Tren şehir dışına çıkamadı. Vagonlar hâlâ perondaysa örnekler orada.'], ['hero', 'Ben alırım. Siz arkamı kollayın.']],
@@ -898,6 +916,7 @@ class Duel {
   }
   static link(d) { return 'https://veysiabay.github.io/zombi-labirenti/?r=' + btoa(unescape(encodeURIComponent(JSON.stringify(d)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   static share(url, text) { // telefonun paylaş menüsü; yoksa panoya kopyala. null: kopyalanamadı, bağlantıyı ekranda göster
+    text = window.T(text); // seçili dile çevir (lang.js; oyundaki T = karo boyu)
     if (navigator.share) return navigator.share({ title: 'Zombi Labirenti', text: text, url: url }).then(() => 'Gönderildi. Arkadaşın oynayınca sonucu kendi ekranında görecek.', e => e && e.name === 'AbortError' ? '' : Duel.copy(text + ' ' + url));
     return Duel.copy(text + ' ' + url);
   }
@@ -984,16 +1003,17 @@ class Sound {
     bp.connect(g); g.connect(c.destination);
     osc.concat(lfo, n).forEach(o => { o.start(t); o.stop(t + dur); });
   }
-  rattle(dur) { // çıngırak: hızlı, kuru tıkırtılar + gırtlak hırıltısı
+  croak(dur) { // boğuk gırtlak kakırtısı: "kag-kag-kot" öbekleri, alçak geçiren filtreden + derin hırıltı
     if (!this.on || !this.ctx) return;
-    const c = this.ctx, t0 = c.currentTime, nb = c.createBuffer(1, Math.ceil(c.sampleRate * 0.03), c.sampleRate), d = nb.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
-    for (let i = 0; i < dur * 22; i++) {
-      const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
-      s.buffer = nb; f.type = 'bandpass'; f.frequency.value = 1700 + Math.random() * 1500; f.Q.value = 6; g.gain.value = 0.35 + 0.25 * Math.abs(Math.sin(i * 0.7));
-      s.connect(f); f.connect(g); g.connect(c.destination); s.start(t0 + i / 22 + Math.random() * 0.012);
+    const c = this.ctx, t0 = c.currentTime, lp = c.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 650; lp.Q.value = 5; lp.connect(c.destination);
+    for (let i = 0, t = 0; t < dur; t += (++i % 3) ? 0.17 : 0.42) {
+      const kot = i % 3 === 2, s = t0 + t + Math.random() * 0.03, len = kot ? 0.18 : 0.11, f = kot ? 68 : 100 + Math.random() * 25, o = c.createOscillator(), g = c.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(f * 0.6, s + len);
+      g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(1.2, s + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, s + len);
+      o.connect(g); g.connect(lp); o.start(s); o.stop(s + len + 0.02);
     }
-    this.voice(150, dur, 0.05, 900, 24);
+    this.voice(64, dur, 0.22, 360, 9);
   }
   beast(k, near) { // fare ciyaklar, köpek havlar, karga gaklar
     if (k === 'fare') { this.tone(2600, 3600, 0.09, 'square', 0.035 * near); this.tone(3000, 2200, 0.07, 'square', 0.03 * near, 0.11); }
@@ -1040,7 +1060,7 @@ class Walk { // Gemini ile çizilmiş yürüme döngüleri: img/yurume/{ad}.webp
   }
 }
 Walk.N = 6; Walk.img = {};
-['hero', 'maya', 'marcus', 'defne', 'bora', 'ece', 'brute', 'chaser'].forEach(n => { const i = new Image(); i.src = 'img/yurume/' + n + '.webp'; Walk.img[n] = i; });
+['hero', 'maya', 'marcus', 'defne', 'bora', 'ece', 'brute', 'chaser', 'kopek', 'fare', 'karga', 'farekral', 'goril'].forEach(n => { const i = new Image(); i.src = 'img/yurume/' + n + '.webp'; Walk.img[n] = i; });
 
 class Art {
   constructor(done) {
@@ -1481,16 +1501,20 @@ class Zombie extends Mover {
     if (!near && this.i % 4 === 2) { const a = g.zombies[0]; t = ok(2 * pc - a.c, 2 * p.r - a.r); }
     return t || [pc, p.r];
   }
-  drawBeast(ctx, time, g, im, ring) { // hayvan: bacak yerine zıplar/sürünür; karga havada kanat çırpar. Görseller sağa bakar
-    const B = Zombie.bsk || (Zombie.bsk = {}), id = this.beast, sk = B[id] || (B[id] = { base: im, scared: Boss.tint(im, '#4d7dff', 0.55), flash: Boss.tint(im, '#ffffff', 0.75) });
-    const img = this.scared ? (g.fright < 2 && Math.floor(time * 6) % 2 ? sk.flash : sk.scared) : sk.base, fly = id === 'karga', run = this.moving && !(this.rest > 0) ? 1 : 0;
-    const h = T * BEAST[id].k * (this.boss ? 1.35 : 1), w = img.width * h / img.height, gx = this.px, gy = this.py + T * 0.4;
+  drawBeast(ctx, time, g, im, ring) { // hayvan: Gemini'nin 6 karelik koşu/uçuş şeridi (img/yurume) oynar; şerit yoksa resim zıplar/sürünür. Görseller sağa bakar
+    const id = this.beast, fly = id === 'karga', run = this.moving && !(this.rest > 0) ? 1 : 0, W = Walk.img[id];
+    const sheet = (run || fly) && W && W.naturalWidth ? W : null, src = sheet || im, key = id + (sheet ? '+' : ''); // karga havada hep kanat çırpar
+    const B = Zombie.bsk || (Zombie.bsk = {}), sk = B[key] || (B[key] = { base: src, scared: Boss.tint(src, '#4d7dff', 0.55), flash: Boss.tint(src, '#ffffff', 0.75) });
+    const img = this.scared ? (g.fright < 2 && Math.floor(time * 6) % 2 ? sk.flash : sk.scared) : sk.base, n = sheet ? Walk.N : 1, iw = img.width / n;
+    const h = T * BEAST[id].k * (this.boss ? 1.35 : 1) * (sheet && fly ? 1.3 : 1), w = iw * h / img.height, gx = this.px, gy = this.py + T * 0.4;
     if (this.dx) this.lastX = this.dx;
     ctx.save(); ctx.fillStyle = ring; ctx.beginPath(); ctx.ellipse(gx, gy, Math.min(w * 0.4, T * 0.6), fly ? 2 : 3, 0, 0, 7); ctx.fill();
-    ctx.translate(gx + (this.scared ? (Math.random() - 0.5) * 1.4 : 0), gy - (fly ? T * 0.75 + Math.sin(this.ph * 0.6) * 3 : Math.abs(Math.sin(this.ph * 1.2)) * 3 * run));
+    ctx.translate(gx + (this.scared ? (Math.random() - 0.5) * 1.4 : 0), gy - (fly ? T * 0.75 + Math.sin(this.ph * 0.6) * 3 : Math.abs(Math.sin(this.ph * 1.2)) * (sheet ? 1 : 3) * run));
     if ((this.lastX || 1) < 0) ctx.scale(-1, 1);
-    if (fly) ctx.scale(1, 0.8 + 0.2 * Math.abs(Math.sin(this.ph * 1.5))); else ctx.rotate(Math.sin(this.ph * 1.2) * 0.07 * run + (this.rest > 0 ? 0.08 : 0));
-    ctx.drawImage(img, -w / 2, -h, w, h); ctx.restore();
+    if (sheet) ctx.rotate(this.rest > 0 ? 0.08 : 0); // adımı kareler gösterir
+    else if (fly) ctx.scale(1, 0.8 + 0.2 * Math.abs(Math.sin(this.ph * 1.5))); else ctx.rotate(Math.sin(this.ph * 1.2) * 0.07 * run + (this.rest > 0 ? 0.08 : 0));
+    const f = sheet ? Math.floor((this.ph * (fly ? 0.25 : 0.2) % 1 + 1) % 1 * n) : 0; // ph saniyede ~8.5 radyan: ~1.7 döngü/sn
+    ctx.drawImage(img, f * iw, 0, iw, img.height, -w / 2, -h, w, h); ctx.restore();
   }
   arrive(g) {
     const m = g.maze;
@@ -1601,7 +1625,7 @@ class Boss extends Zombie { // iri zombi: zorluğa göre canı ve hızı artar; 
   }
 }
 
-class Clicker extends Zombie { // Hastane 2. kat: kör, kulakları keskin. Çıngırak çalarken hareket edeni 5 kat hızla kovalar, durana o da durur
+class Clicker extends Zombie { // Hastane 2. kat: kör, kulakları keskin. Kakırdarken hareket edeni 5 kat hızla kovalar, durana o da durur
   constructor(g) { // kafes yerine başlangıçtan uzak bir koridorda bekler
     const v = Civilian.spawn(g, 1)[0];
     super([v.c, v.r], 0, g.level); this.clicker = true; this.max = this.hp = 3; this.ring = 0; this.quiet = 5 + Math.random() * 6; this.delay = this.wait = 2;
@@ -1612,13 +1636,13 @@ class Clicker extends Zombie { // Hastane 2. kat: kör, kulakları keskin. Çın
     this.scared = false; // silahtan kaçmaz
     if ((g.coop.on && !g.coop.host) || g.powers.active('bolt')) return super.update(dt, g);
     if (this.ring > 0) this.ring -= dt;
-    else if ((this.quiet -= dt) <= 0) { this.ring = 2.5; this.quiet = 5 + Math.random() * 15; this.alarm(g); } // 5-20 saniyede bir çıngırak
+    else if ((this.quiet -= dt) <= 0) { this.ring = 2.5; this.quiet = 5 + Math.random() * 15; this.alarm(g); } // 5-20 saniyede bir kakırtı
     const p = this.target(g);
     this.hunt = (this.ring > 0 || g.fright > 0) && p.moving ? p : null;
     if ((this.ring > 0 || g.fright > 0) && !this.hunt) { this.ph += dt * 3; return; } // sen durunca o da durur
     super.update(dt, g);
   }
-  alarm(g) { g.snd.rattle(2.5); g.fx.text(this.px, this.py - 40, 'Çıngırak! DUR!'); g.shake = Math.max(g.shake, 0.1); }
+  alarm(g) { g.snd.croak(2.5); g.fx.text(this.px, this.py - 40, 'Kakırtı! DUR!'); g.shake = Math.max(g.shake, 0.1); }
   arrive(g) { // av varsa en kısa yoldan, yoksa körlemesine dolaşır
     const m = g.maze, p = this.hunt;
     let opts = D4.filter(([x, y]) => m.open(this.c + x, this.r + y));
@@ -1636,13 +1660,23 @@ class Clicker extends Zombie { // Hastane 2. kat: kör, kulakları keskin. Çın
       g.fx.text(this.px, this.py - 44, hp > 0 ? 'Kakırdayan ' + hp + '/' + this.max : 'Kakırdayan öldü!');
     }
     if (!guest) this.hp = hp;
-    if (guest || hp > 0) { this.reset(); this.wait = 2; return; }
+    if (guest || hp > 0) { this.home = this.edgeCell(g); this.reset(); this.wait = 2; return; }
     g.snd.roar(0.8); g.zombies.splice(g.zombies.indexOf(this), 1);
+  }
+  edgeCell(g) { // vurulunca labirentin rastgele bir köşesinde/kenarında, oyuncudan uzakta yeniden belirir
+    const m = g.maze, d = m.dist(m.start[0], m.start[1]), h = g.hero, cells = [];
+    for (let r = 1; r < m.h - 1; r++) for (let c = 1; c < m.w - 1; c++) {
+      const t = m.at(c, r);
+      if (t === '#' || t === '-' || d[r * m.w + c] >= 1e9 || Math.min(c, r, m.w - 1 - c, m.h - 1 - r) > 2) continue;
+      cells.push([c, r]);
+    }
+    const far = cells.filter(([c, r]) => Math.abs(c - h.c) + Math.abs(r - h.r) >= 8), pool = far.length ? far : cells;
+    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : this.home;
   }
   draw(ctx, time, g) {
     const im = Boss.img('clicker'), ring = this.ring > 0;
     if (!im) return super.draw(ctx, time, g);
-    if (ring) { // çıngırak dalgaları
+    if (ring) { // kakırtı dalgaları
       ctx.save(); ctx.lineWidth = 1.5;
       for (let k = 0; k < 3; k++) { const f = (time * 1.6 + k / 3) % 1; ctx.strokeStyle = 'rgba(255,70,70,' + (1 - f) * 0.8 + ')'; ctx.beginPath(); ctx.arc(this.px, this.py - T * 0.5, T * (0.5 + f * 1.4), 0, 7); ctx.stroke(); }
       ctx.restore();
@@ -1898,13 +1932,26 @@ class Gear { // market cüzdanı: Google hesabına bağlı, sunucuda (Firestore 
   bind(c) { // giriş değişince cüzdanı bağla
     const uid = c && c.user ? c.user.uid : '';
     if (uid === this.uid) return;
-    this.uid = uid; this.c = c; this.d = this.srv = null; this.onChange();
+    this.uid = uid; this.c = c; this.d = this.srv = null; this.admin = false; this.onChange();
+    if (c && uid) c.isAdmin().then(a => { this.admin = a; this.onChange(); });
     if (c) c.wallet(w => {
       this.srv = w;
       if (!w) this.d = null;
       else if (!this.d || (!this.busy && this.d.pts <= w.pts && this.d.min <= w.min)) this.d = this.copy(w); // başka cihazdan güncellendiyse
+      else Object.keys(w.own).forEach(k => { if (!(k in this.d.own)) this.d.own[k] = w.own[k]; }); // hediye edilen set yerel kopyaya da girsin
       this.onChange();
     });
+  }
+  grant(id) { // yönetici: seti kendine al
+    const g = this.of(id); this.busy = true;
+    return this.c.grant(this.uid, id, g.dur).then(() => { this.d.own[id] = g.dur; this.d.wear = id; return true; }, e => { console.warn('grant', e); return false; }).then(r => { this.busy = false; return r; });
+  }
+  gift(name, id) { // yönetici: seti başka oyuncuya hediye et
+    const g = this.of(id);
+    if (!name.trim()) return Promise.resolve('Önce hediye alacak oyuncunun adını yaz.');
+    return this.c.uidOf(name).then(uid => !uid ? 'Bu adda oyuncu yok: ' + name
+      : this.c.grant(uid, id, g.dur).then(() => g.name + ' → ' + name + ' hediye edildi.'))
+      .catch(e => e && e.message === 'nowallet' ? name + ' henüz marketi açmamış (cüzdanı yok).' : 'Hediye olmadı: ' + ((e && e.code) || 'bağlantı'));
   }
   copy(w) { return { pts: w.pts, min: w.min, bk: w.bk || 0, days: w.days, dayAt: w.dayAt, own: Object.assign({}, w.own), wear: w.wear }; }
   of(id) { return GEAR.filter(g => g.id === id)[0]; }
@@ -1949,7 +1996,7 @@ class Gear { // market cüzdanı: Google hesabına bağlı, sunucuda (Firestore 
   img(id, hero) { // set görseli (img/kiyafet), yüklenene kadar null
     if (!id) return null;
     const k = id + '-' + hero;
-    if (!this.imgs[k]) { const im = new Image(); im.src = 'img/kiyafet/' + k + '.webp'; this.imgs[k] = im; }
+    if (!this.imgs[k]) { const im = new Image(); im.src = 'img/kiyafet/' + k + '.webp'; im.walkKey = hero; im.tinted = [this.of(id).color, 0.35]; this.imgs[k] = im; } // yürürken: kahramanın kendi kareleri kıyafet rengine boyanır
     const im = this.imgs[k]; return im.complete && im.naturalWidth ? im : null;
   }
 }
@@ -1972,9 +2019,9 @@ class Rules { // oyunun bütün kuralları tek ekranda; değerler oyunun kendi t
       + sec('Karakterler', Object.keys(PERKS).map(k => '<b>' + k.charAt(0).toUpperCase() + k.slice(1) + '</b>: ' + PERKS[k].text))
       + sec('Zombi modu', ['Roller ters döner: sen zombisin. Amacın farklı: labirentte kaçışan sivilleri yakalayıp ısırmak. Hepsini enfekte edince kat biter (sivil başına 300 skor).', 'Avcılar seni kovalar; taze kalp alınca onlar korkar ve sen onları kovalarsın. Beyinler yalnızca ek skor verir.', 'Sivil sayısı kat ve tur ilerledikçe artar (en fazla 8).'])
       + sec('Hayvan zombiler', ['Fare: küçük ve çok hızlı. Uzaktayken rastgele koşuşturur, 6 kareden yakına gelince üstüne atılır. Kanalizasyonda sürüyle gezer.', 'Köpek: kokunu alır. 3 saniye deli gibi koşar, sonra 2 saniye soluklanmak için durur; kaçmak için o anı kolla.', 'Karga: duvar tanımaz, duvarların üstünden uçar ama yavaştır. Yakınındayken gaklarsa bütün sürü birkaç saniye hızlanır.', 'Fare Kral (Kanalizasyon bossu): 12 saniyede bir yuvadan fare çağırır, vurdukça sırtından fare kopar.', 'Zombi Goril (Hayvanat Bahçesi bossu): 10 saniyede bir göğsünü yumruklar; yer sarsılır, yakınındaysan bir an kıpırdayamazsın, ardından üstüne koşar.'])
-      + sec('Boss', ['Her mekânın son katında bir boss çıkar: ' + BOSSES.map(b => b.name).join(', ') + '. Zombi modunda ' + HUNTER_BOSS.name + ' gelir.', 'Boss normal zombiden iri ve dayanıklıdır; yalnızca silahlıyken (zombi modunda kalple) vurulur. Mekân ve tur zorlaştıkça canı ve hızı artar (ilk boss 3 vuruş).', 'Boss yaşarken haritaya 8 saniyede bir yeni silah düşer. Boss yenilmeden kat bitmez.', 'Zombi sayısı: boss katlarında en fazla 4, diğer katlarda en fazla 6.', BOSSES[1].name + ' 25 saniyede bir kafesten yeni hasta çağırır; çağrılanlar tek atışta yok olur.', 'Boss yenince büyük skor ve +10 market puanı.', 'Hastane 2. katında yalnızca kör Kakırdayan vardır: 5-20 saniyede bir çıngırak çalar. O sırada hareket edersen senden 5 kat hızlı kovalar; durursan (Boşluk tuşu ya da ekrana kısa dokunuş) o da durur. Silahın varken yine kovalar ama yanına gelince canı yanar; 3 vuruşta ölür.'])
+      + sec('Boss', ['Her mekânın son katında bir boss çıkar: ' + BOSSES.map(b => b.name).join(', ') + '. Zombi modunda ' + HUNTER_BOSS.name + ' gelir.', 'Boss normal zombiden iri ve dayanıklıdır; yalnızca silahlıyken (zombi modunda kalple) vurulur. Mekân ve tur zorlaştıkça canı ve hızı artar (ilk boss 3 vuruş).', 'Boss yaşarken haritaya 8 saniyede bir yeni silah düşer. Boss yenilmeden kat bitmez.', 'Zombi sayısı: boss katlarında en fazla 4, diğer katlarda en fazla 6.', BOSSES[1].name + ' 25 saniyede bir kafesten yeni hasta çağırır; çağrılanlar tek atışta yok olur.', 'Boss yenince büyük skor ve +10 market puanı.', 'Hastane 2. katında yalnızca kör Kakırdayan vardır: 5-20 saniyede bir boğuk boğuk kakırdar. O sırada hareket edersen senden 5 kat hızlı kovalar; durursan (Boşluk tuşu ya da ekrana kısa dokunuş) o da durur. Silahın varken yine kovalar ama yanına gelince canı yanar ve labirentin rastgele bir köşesinde yeniden belirir; 3 vuruşta ölür.'])
       + sec('Market puanı', ['Google ile giriş yaptıysan zombi vurmak ya da sivil ısırmak +2, kat bitirmek +5, boss yenmek +10, birlikte oynarken vurmak +2 bonus puan verir.', 'Puanların, oyun süren ve insan modunda yendiğin boss\'lar hesabında saklanır; her cihazda aynıdır.'])
-      + sec('Market ve kıyafetler', ['Her katta labirentte bir <b>MARKET</b> binası var: kapısından girince oyun durur ve market açılır. Ana menüden de açılabilir.'].concat(shop, ['Giyilen kıyafet zombi ısırığını belli bir ihtimalle engeller; her engellemede yıpranır. Dayanıklılığı biterse yarı fiyatına tamir edilir.', 'Kıyafet, silah ve kalp süresini de uzatır.']))
+      + sec('Market ve kıyafetler', ['Her katta labirentte bir MARKET binası var: kapısından girince oyun durur ve market açılır. Ana menüden de açılabilir.'].concat(shop, ['Giyilen kıyafet zombi ısırığını belli bir ihtimalle engeller; her engellemede yıpranır. Dayanıklılığı biterse yarı fiyatına tamir edilir.', 'Kıyafet, silah ve kalp süresini de uzatır.']))
       + sec('Birlikte oyna', ['Aynı labirentte en fazla 4 kişi aynı zombilere karşı oynar; isimler karakterlerin üstünde görünür.', 'Birlikte oynarken de her mekânın son katında boss çıkar; herkes aynı boss\'a vurur, son vuruşu yapan büyük puanı alır, boss yenilince herkesin hesabına işlenir.', 'Birlikte oynarken hikâye sahneleri, reklamlar, güçlendirmeler, siviller ve Market binası yoktur.']);
     $('#rules').classList.remove('hide');
   }
@@ -1996,12 +2043,12 @@ class Shop { // market ekranı; altın ve elmas için uygulama içi satın alma 
     $('#shopInfo').textContent = !G.d ? 'Puan kazanmak ve kıyafet almak için Google ile giriş yap: puanların ve kıyafetlerin hesabında saklanır, her cihazda aynıdır.' : 'Puanın: ' + d.pts + ' · Yenilen boss: ' + d.bk + '/' + BOSSES.length + ' · Toplam süre: ' + Math.floor(d.min) + ' dk. Puan: zombi vurmak +2, kat bitirmek +5, birlikte vurmak +2 bonus.';
     GEAR.forEach(g => {
       const own = d.own[g.id], c = document.createElement('div'), el = (t, cls, txt) => { const e = document.createElement(t); if (cls) e.className = cls; if (txt) e.textContent = txt; c.appendChild(e); return e; };
-      c.className = 'card' + (d.wear === g.id && own > 0 ? ' on' : '') + (g.paid || own === undefined ? ' lock' : '');
+      c.className = 'card' + (d.wear === g.id && own > 0 ? ' on' : '') + (own === undefined ? ' lock' : '');
       el('img').src = 'img/kiyafet/' + g.id + '-' + hero + '.webp';
       el('b', '', g.mat + ' · ' + g.name);
       el('span', 'req', 'Koruma %' + Math.round(g.guard * 100) + ' · Silah +%' + Math.round((g.gun - 1) * 100));
       const btn = document.createElement('button'); btn.className = 'sm';
-      if (g.paid) { el('span', 'req', '🔒 Uygulama içi satın alma'); btn.textContent = 'İncele'; btn.onclick = () => this.iap(g); }
+      if (g.paid && own === undefined) { el('span', 'req', '🔒 Uygulama içi satın alma'); btn.textContent = 'İncele'; btn.onclick = () => this.iap(g); }
       else if (own === undefined) {
         el('span', 'req ' + (d.bk >= g.boss ? 'ok' : 'no'), (d.bk >= g.boss ? '✓ ' : '✗ ') + BOSSES[g.boss - 1].name + ' bossunu yen');
         el('span', 'req ' + (d.min >= g.min ? 'ok' : 'no'), (d.min >= g.min ? '✓ ' : '✗ ') + g.min + ' dk oyna (' + Math.min(Math.floor(d.min), g.min) + '/' + g.min + ')');
@@ -2009,11 +2056,16 @@ class Shop { // market ekranı; altın ve elmas için uygulama içi satın alma 
         btn.onclick = () => { btn.disabled = true; G.buy(g.id).then(ok => this.done(ok, g.name + ' alındı ve giyildi.')); };
       } else {
         el('span', 'bar').appendChild(document.createElement('i')).style.width = Math.round(own / g.dur * 100) + '%';
-        if (own === 0) { btn.textContent = 'Tamir et · ' + Math.ceil(g.price / 2) + ' puan'; btn.disabled = d.pts < Math.ceil(g.price / 2); btn.onclick = () => { btn.disabled = true; G.repair(g.id).then(ok => this.done(ok, g.name + ' tamir edildi.')); }; }
+        if (own === 0 && g.paid) { btn.textContent = 'Yıprandı'; btn.disabled = true; }
+        else if (own === 0) { btn.textContent = 'Tamir et · ' + Math.ceil(g.price / 2) + ' puan'; btn.disabled = d.pts < Math.ceil(g.price / 2); btn.onclick = () => { btn.disabled = true; G.repair(g.id).then(ok => this.done(ok, g.name + ' tamir edildi.')); }; }
         else { btn.textContent = d.wear === g.id ? 'Çıkar' : 'Giy'; btn.onclick = () => this.done((G.wearIt(g.id), true), ''); }
       }
-      c.appendChild(btn); list.appendChild(c);
+      if (G.admin && G.d && !(own > 0)) { btn.textContent = 'Al · yönetici'; btn.disabled = false; btn.onclick = () => { btn.disabled = true; G.grant(g.id).then(ok => this.done(ok, g.name + ' alındı ve giyildi.')); }; }
+      c.appendChild(btn);
+      if (G.admin && G.d) { const gb = document.createElement('button'); gb.className = 'sm'; gb.textContent = '🎁 Hediye et'; gb.onclick = () => { gb.disabled = true; G.gift($('#giftName').value, g.id).then(m => this.done(m, '')); }; c.appendChild(gb); }
+      list.appendChild(c);
     });
+    $('#shopAdmin').classList.toggle('hide', !(G.admin && G.d));
   }
   done(ok, text) { $('#shopMsg').textContent = typeof ok === 'string' ? ok : ok ? text : 'Olmadı: puanın ya da oyun şartın yetmiyor, ya da bağlantı yok. Biraz sonra tekrar dene.'; this.render(); this.g.renderPick(); }
   iap(g) { // ileride Google Play faturalandırma; şimdilik akışı gösterir
@@ -2297,7 +2349,7 @@ class Game {
     this.coop.leave();
     this.snd.unlock();
     const prof = this.cloud && this.cloud.profile;
-    this.player = prof ? prof.name : ($('#name').value.trim() || 'Oyuncu').slice(0, 12); Store.set('zombiName', this.player);
+    this.player = prof ? prof.name : ($('#name').value.trim() || window.T('Oyuncu')).slice(0, 12); Store.set('zombiName', this.player);
     this.score = 0; this.lives = 3; this.runPts = 0;
     this.setup(); this.landscape(); this.resumed = true; this.enter();
     $('#menu').classList.add('hide'); $('#over').classList.add('hide');
@@ -2536,7 +2588,7 @@ class Game {
   civSkin(n) { const k = this.cskin || (this.cskin = {}); return k[n] || (k[n] = this.art.tint(n, '#efe3c6', 0.38)); } // zombi modundaki siviller
   goalText() {
     const b = this.boss ? ' · BOSS: ' + this.boss.kind.name + ' (' + (this.zmode ? 'kalple' : 'silahla') + ' ' + this.boss.max + ' kez vur)' : '';
-    const c = this.zombies.some(z => z.clicker) ? ' · DİKKAT: Çıngırak çalınca DUR (alttaki DUR tuşu / Boşluk)' : '';
+    const c = this.zombies.some(z => z.clicker) ? ' · DİKKAT: Kakırtıyı duyunca DUR (alttaki DUR tuşu / Boşluk)' : '';
     return (this.civs ? 'Görev: kaçışan ' + this.civs.length + ' sivili ısır' : 'Görev: ' + this.place.task + ' — beyinleri topla') + b + c;
   }
   zombified(n) { return this.zskin[n] || (this.zskin[n] = this.art.tint(n, '#7bd84e', 0.45)); } // seçilen karakterin zombi hâli

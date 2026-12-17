@@ -81,7 +81,7 @@ service cloud.firestore {
     function walletSync(n, o) {
       let secs = (request.time - o.at).seconds();
       return n.op == 'sync'
-        && n.own.keys().hasOnly(o.own.keys())
+        && n.own.keys().hasOnly(o.own.keys()) && o.own.keys().hasOnly(n.own.keys()) // hediye edilen set eski kopyayla silinemez
         && lower(n.own, o.own, 'ahsap') && lower(n.own, o.own, 'demir') && lower(n.own, o.own, 'bakir')
         && lower(n.own, o.own, 'celik') && lower(n.own, o.own, 'altin') && lower(n.own, o.own, 'elmas')
         && n.pts >= o.pts && n.pts - o.pts <= 30 + secs
@@ -89,6 +89,16 @@ service cloud.firestore {
         && bk(n) is int && bk(n) >= bk(o) && bk(n) <= bk(o) + 1 && bk(n) <= 9
         && ((n.days == o.days && n.dayAt == o.dayAt)
           || (n.days == o.days + 1 && n.dayAt == request.time && request.time > o.dayAt + duration.value(12, 'h')));
+    }
+    // Yönetici: e-posta açık yazılmaz, yalnızca küçük harfli adresin SHA-256 özeti saklanır
+    function admin() {
+      return signed() && request.auth.token.email_verified == true
+        && hashing.sha256(request.auth.token.email.lower()).toHexString().lower() == '09aa7d03b31a86e32fa091c1e07a16b58afdaa46afcca2b3e775a82c63d29e9b';
+    }
+    // op 'grant': yönetici kendine ya da herhangi bir oyuncuya bir seti tam dayanıklılıkla verir; başka hiçbir alan değişmez
+    function walletGrant(n, o) {
+      return n.op == 'grant' && n.k in DUR() && same(n, o) && n.pts == o.pts
+        && n.own[n.k] == DUR()[n.k] && (n.wear == o.wear || n.wear == n.k);
     }
     function same(n, o) { return n.min == o.min && bk(n) == bk(o) && n.days == o.days && n.dayAt == o.dayAt && n.own.diff(o.own).affectedKeys().hasOnly([n.k]); }
     function walletBuy(n, o) {
@@ -101,19 +111,20 @@ service cloud.firestore {
         && n.own[n.k] == DUR()[n.k] && n.pts == o.pts - FIX()[n.k];
     }
     match /wallets/{uid} {
-      allow read: if signed() && request.auth.uid == uid;
+      allow read: if signed() && (request.auth.uid == uid || admin());
       allow create: if signed() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['pts', 'min', 'bk', 'days', 'dayAt', 'own', 'wear', 'op', 'k', 'at'])
         && request.resource.data.pts == 0 && request.resource.data.min == 0 && request.resource.data.days == 1 && bk(request.resource.data) == 0
         && request.resource.data.own.size() == 0 && request.resource.data.wear == ''
         && request.resource.data.at == request.time && request.resource.data.dayAt == request.time;
-      allow update: if signed() && request.auth.uid == uid
+      allow update: if signed() && (request.auth.uid == uid || admin())
         && request.resource.data.keys().hasOnly(['pts', 'min', 'bk', 'days', 'dayAt', 'own', 'wear', 'op', 'k', 'at'])
         && request.resource.data.at == request.time
         && request.resource.data.pts is int && request.resource.data.pts >= 0
         && request.resource.data.own is map && request.resource.data.wear is string
         && (request.resource.data.wear == '' || request.resource.data.wear in request.resource.data.own)
-        && (walletSync(request.resource.data, resource.data) || walletBuy(request.resource.data, resource.data) || walletFix(request.resource.data, resource.data));
+        && ((request.auth.uid == uid && (walletSync(request.resource.data, resource.data) || walletBuy(request.resource.data, resource.data) || walletFix(request.resource.data, resource.data)))
+          || (admin() && walletGrant(request.resource.data, resource.data)));
       allow delete: if false;
     }
 
