@@ -165,6 +165,7 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
 #menu #resume{margin:-4px 0 0}
 .mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .mgrid .ghost{padding:9px 4px;font-size:14px;border-radius:14px;border-width:1px;background:rgba(255,255,255,.04)}
+#moveBtn{width:100%;margin-top:8px;padding:7px 4px;font-size:13px;border-radius:14px;border-width:1px;background:rgba(255,255,255,.04)}
 #menu #name{width:100%;box-sizing:border-box}
 #langSel{background:transparent;color:inherit;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:2px 6px;font:inherit}#langSel option{color:#000}
 .mfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}.mfoot b{color:#ffcf3f}
@@ -222,6 +223,7 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
           <button id="play" class="btn">Başla</button>
           <p id="resume" class="hint hide"></p>
           <div class="mgrid"><button id="coop" class="btn ghost">Birlikte oyna</button><button id="shopBtn" class="btn ghost">Market</button><button id="rulesBtn" class="btn ghost">Kurallar</button></div>
+          <button id="moveBtn" class="btn ghost sm moveBtn"></button>
           <input id="name" maxlength="12" placeholder="Oyuncu adın" aria-label="Oyuncu adı" autocomplete="off">
           <div id="acct" class="acct"></div>
           <div class="mfoot"><span>Rekor: <b id="menuBest">0</b></span><span class="hint">Ok tuşları / WASD · Mobilde kaydır · <a href="https://veysiabay.github.io/gizlilik.html" target="_blank" rel="noopener" style="color:inherit">Gizlilik</a></span></div>
@@ -291,6 +293,7 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
       <button id="pmFriends" class="btn ghost hide">Arkadaşıma oyun içinden gönder</button>
       <input id="pmLink" class="hide" readonly aria-label="Meydan okuma bağlantısı">
       <p id="pmMsg" class="hint"></p>
+      <button id="pmMove" class="btn ghost moveBtn"></button>
       <button id="pmShop" class="btn ghost">Market</button>
       <button id="pmRules" class="btn ghost">Kurallar</button>
       <button id="pmQuit" class="btn ghost">Oyundan çık (ana menü)</button>
@@ -1468,7 +1471,8 @@ class Hero extends Mover {
   reset() { super.reset(); this.want = [0, 0]; this.face = [-1, 0]; this.stop = true; }
   speed(g) { return this.base * (1 + 0.03 * (g.level - 1)) * (g.powers.active('shoe') ? 1.25 : 1); }
   halt() { this.want = [0, 0]; this.dx = this.dy = 0; } // dur: bu karede kalır (Kakırdayan duymaz)
-  release() { this.want = [0, 0]; this.stop = true; } // tuş/parmak bırakıldı: bir sonraki karede durur
+  release() { if (!Hero.auto) { this.want = [0, 0]; this.stop = true; } } // tuş/parmak bırakıldı: basılı tut modunda durur, otomatikte yürümeye devam eder
+  static setAuto(on) { Hero.auto = on; Store.set('zombiMove', on ? 'auto' : 'hold'); document.querySelectorAll('.moveBtn').forEach(b => { b.textContent = on ? 'Hareket: Otomatik' : 'Hareket: Basılı tut'; }); }
   turn(d) {
     this.want = d; this.stop = false;
     if (d[0] === -this.dx && d[1] === -this.dy) this.reverse();
@@ -2140,6 +2144,8 @@ class Shop { // market ekranı: 10 seviyeli zırh setleri
   constructor(g) {
     this.g = g;
     $('#shopBtn').addEventListener('click', () => this.open());
+    Hero.setAuto(Store.get('zombiMove') === 'auto'); // oyuncunun hareket tercihi (varsayılan: basılı tut)
+    document.querySelectorAll('.moveBtn').forEach(b => b.addEventListener('click', () => Hero.setAuto(!Hero.auto)));
     $('#pmShop').addEventListener('click', () => { $('#pmenu').classList.add('hide'); this.open(); }); // oyun içi menüden (oyun duraklamış)
     $('#shopClose').addEventListener('click', () => { $('#shop').classList.add('hide'); if (g.state === 'pmenu') $('#pmenu').classList.remove('hide'); });
     $('#gunAd').addEventListener('click', () => g.ads.showRewarded().then(ok => { if (ok) g.arsenal.add('sok'); this.open(); }));

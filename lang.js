@@ -76,6 +76,8 @@ const LANG = new Lang({
 "Birlikte oyna": ["Play together", "Zusammen spielen", "Jugar juntos", "العب مع الأصدقاء"],
 "Market": ["Shop", "Shop", "Tienda", "المتجر"],
 "Kurallar": ["Rules", "Regeln", "Reglas", "القواعد"],
+"Hareket: Otomatik": ["Movement: Automatic", "Bewegung: Automatisch", "Movimiento: Automático", "الحركة: تلقائية"],
+"Hareket: Basılı tut": ["Movement: Hold to move", "Bewegung: Gedrückt halten", "Movimiento: Mantener pulsado", "الحركة: اضغط مع الاستمرار"],
 "Oyuncu adın": ["Your player name", "Dein Spielername", "Tu nombre de jugador", "اسم اللاعب"],
 "Oyuncu adı": ["Player name", "Spielername", "Nombre de jugador", "اسم اللاعب"],
 "Rekor:": ["Best:", "Rekord:", "Récord:", "الرقم القياسي:"],
