@@ -85,8 +85,8 @@ body{background:#050c09 radial-gradient(120% 80% at 50% 0%,#1b4a30 0%,#0b1d14 45
 #friends .board{max-width:400px}
 #stopBtn{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:5;padding:12px 46px;border-radius:40px;background:rgba(0,0,0,.18);border:2px solid rgba(255,255,255,.75);color:#fff;text-shadow:0 0 8px rgba(0,0,0,.8);box-shadow:0 0 14px rgba(255,255,255,.18);font:700 22px Fredoka,system-ui,sans-serif;letter-spacing:.18em;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:none}
 #stopBtn:active{background:rgba(255,60,60,.35)}#stopBtn.hide{display:none}
-#fireBtn{position:absolute;right:18px;bottom:84px;z-index:5;padding:10px 18px;border-radius:40px;background:rgba(0,0,0,.25);border:2px solid rgba(255,255,255,.8);color:#fff;font-weight:800;font-size:16px;opacity:.85}#fireBtn:active{background:rgba(255,180,70,.45)}#fireBtn.hide{display:none}
-#pad{position:absolute;left:18px;bottom:18px;z-index:5;display:none;grid-template:repeat(3,52px)/repeat(3,52px);opacity:.45;touch-action:none}
+#fireBtn{position:absolute;left:18px;bottom:18px;z-index:5;padding:10px 18px;border-radius:40px;background:rgba(0,0,0,.25);border:2px solid rgba(255,255,255,.8);color:#fff;font-weight:800;font-size:16px;opacity:.85}#fireBtn:active{background:rgba(255,180,70,.45)}#fireBtn.hide{display:none}
+#pad{position:absolute;right:18px;bottom:18px;z-index:5;display:none;grid-template:repeat(3,52px)/repeat(3,52px);opacity:.45;touch-action:none}
 #pad.on{display:grid}#pad button{border-radius:14px;background:rgba(0,0,0,.15);border:2px solid rgba(255,255,255,.8);color:#fff;font-size:22px;padding:0}
 #pad button:active{background:rgba(255,255,255,.35)}#pad [data-d='0,-1']{grid-area:1/2}#pad [data-d='-1,0']{grid-area:2/1}#pad [data-d='1,0']{grid-area:2/3}#pad [data-d='0,1']{grid-area:3/2}
 #race{z-index:13}#raceCount{font-size:110px;font-weight:700;line-height:1;color:#ffcf3f;text-shadow:0 0 30px rgba(255,207,63,.6);min-height:110px}
@@ -349,7 +349,7 @@ Pwa.intake();
 </script>
 <script type="module">
 // Firebase: Google girişi + ortak sıralama. Bu ayarlar gizli değildir; güvenliği Firestore kuralları sağlar.
-const SELF_AUTH = false; // true: giriş yardımcısı kendi alan adımızda (veysiabay.github.io/__/auth); Google OAuth istemcisine yönlendirme adresi eklenince açılır
+const SELF_AUTH = true; // true: giriş yardımcısı kendi alan adımızda (veysiabay.github.io/__/auth); Google OAuth istemcisine yönlendirme adresi eklenince açılır
 const CFG = { apiKey: 'AIzaSyCBmdB82HfkQPPO1d_-M5Fl6znudl0JV70', authDomain: SELF_AUTH ? 'veysiabay.github.io' : 'zombi-labirenti.firebaseapp.com', projectId: 'zombi-labirenti', appId: '1:215863383566:web:21ae631eb0f95d1fbc0e5f' };
 if (CFG.apiKey) {
   const V = 'https://www.gstatic.com/firebasejs/13.5.1/';
@@ -1491,7 +1491,7 @@ class Hero extends Mover {
   speed(g) { return this.base * (1 + 0.03 * (g.level - 1)) * (g.powers.active('shoe') ? 1.25 : 1); }
   halt() { this.want = [0, 0]; this.dx = this.dy = 0; } // dur: bu karede kalır (Kakırdayan duymaz)
   release() { if (!Hero.auto) { this.want = [0, 0]; this.stop = true; } } // tuş/parmak bırakıldı: basılı tut modunda durur, otomatikte yürümeye devam eder
-  static setAuto(on) { Hero.auto = on; Store.set('zombiMove', on ? 'auto' : 'hold'); document.querySelectorAll('.moveBtn').forEach(b => { b.textContent = on ? 'Hareket: Otomatik' : 'Hareket: Basılı tut'; }); }
+  static setAuto(on) { Hero.auto = on; Store.set('zombiMove2', on ? 'auto' : 'hold'); document.querySelectorAll('.moveBtn').forEach(b => { b.textContent = on ? 'Hareket: Otomatik' : 'Hareket: Basılı tut'; }); }
   turn(d) {
     this.want = d; this.stop = false;
     if (d[0] === -this.dx && d[1] === -this.dy) this.reverse();
@@ -2187,7 +2187,7 @@ class Shop { // market ekranı: 10 seviyeli zırh setleri
   constructor(g) {
     this.g = g;
     $('#shopBtn').addEventListener('click', () => this.open());
-    Hero.setAuto(Store.get('zombiMove') === 'auto'); // oyuncunun hareket tercihi (varsayılan: basılı tut)
+    Hero.setAuto(Store.get('zombiMove2') !== 'hold'); // oyuncunun hareket tercihi (varsayılan: otomatik; eski 'zombiMove' kaydı basılı tut varsayılanını yazdığı için yeni anahtar)
     document.querySelectorAll('.moveBtn').forEach(b => b.addEventListener('click', () => Hero.setAuto(!Hero.auto)));
     $('#pmShop').addEventListener('click', () => { $('#pmenu').classList.add('hide'); this.open(); }); // oyun içi menüden (oyun duraklamış)
     $('#shopClose').addEventListener('click', () => { $('#shop').classList.add('hide'); document.body.classList.remove('shopping'); if (g.state === 'pmenu') $('#pmenu').classList.remove('hide'); });
