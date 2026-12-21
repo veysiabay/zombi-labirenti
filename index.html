@@ -1797,7 +1797,7 @@ class Ads {
     this.snd = snd; this.showFn = null; this.res = null;
     window.adsbygoogle = window.adsbygoogle || [];
     window.adBreak = window.adConfig = function (o) { window.adsbygoogle.push(o); };
-    this.live = !!ADS_CLIENT;
+    this.live = !!ADS_CLIENT && !ADS_TEST; // AdSense onayı yokken Google boş gri test ekranı gösteriyor, oyun takılmış sanılıyordu: test modunda web reklamı çağrılmaz (ödül için kısa tanıtım ekranı)
     if (!this.live) return;
     let sc = document.querySelector('script[src*="adsbygoogle.js"]'); // sayfanın başındaki AdSense etiketi
     if (!sc) {
@@ -1829,7 +1829,7 @@ class Ads {
     return new Promise(done => {
       if (!this.live) return done();
       let started = false; const end = this.once(done);
-      setTimeout(() => { if (!started) end(); }, 2500); // Google yanıt vermezse oyun beklemez
+      setTimeout(() => { if (!started) end(); }, 2500); setTimeout(end, 60000); // Google yanıt vermezse ya da reklam kapanmazsa oyun beklemez
       window.adBreak({ type: 'next', name: 'level-done', beforeAd: () => { started = true; this.mute(true); }, afterAd: () => this.mute(false), adBreakDone: () => end() });
     });
   }
@@ -1839,6 +1839,7 @@ class Ads {
       const f = this.showFn; this.showFn = null;
       if (!f) return done(false);
       this.viewed = false; this.res = done; f();
+      setTimeout(() => { if (this.res === done) { this.res = null; done(false); } }, 90000); // reklam hiç bitmezse oyun takılmaz
     });
   }
   demo(done) {
@@ -1887,17 +1888,17 @@ class AdMobAds extends Ads {
       this.on.onRewardedVideoAdReward = () => { rewarded = true; };
       events.forEach(e => { if (e !== 'onRewardedVideoAdReward') this.on[e] = () => end(rewarded); });
       this.ready.then(() => this.live ? this.p[prep](this.opts(id)) : Promise.reject())
-        .then(() => { if (over) return; clearTimeout(t); return this.p[show](); })
+        .then(() => { if (over) return; clearTimeout(t); setTimeout(() => end(rewarded || null), 90000); return this.p[show](); }) // gösterim olayı hiç gelmezse de oyun sürer
         .catch(() => { clearTimeout(t); end(null); });
     });
   }
   interstitial() { // en fazla 90 saniyede bir
     if (Date.now() - this.lastInter < 90000) return Promise.resolve();
     this.lastInter = Date.now();
-    return this.play('prepareInterstitial', 'showInterstitial', ADMOB.interstitial, ['interstitialAdDismissed', 'interstitialAdFailedToShow'], 6000).then(() => {});
+    return this.play('prepareInterstitial', 'showInterstitial', ADMOB.interstitial, ['interstitialAdDismissed', 'interstitialAdFailedToShow'], 3000).then(() => {});
   }
   showRewarded() { // reklam gelmezse (null) oyuncu cezalandırılmaz
-    return this.play('prepareRewardVideoAd', 'showRewardVideoAd', ADMOB.rewarded, ['onRewardedVideoAdReward', 'onRewardedVideoAdDismissed', 'onRewardedVideoAdFailedToShow'], 10000)
+    return this.play('prepareRewardVideoAd', 'showRewardVideoAd', ADMOB.rewarded, ['onRewardedVideoAdReward', 'onRewardedVideoAdDismissed', 'onRewardedVideoAdFailedToShow'], 8000)
       .then(v => v === null ? true : v);
   }
 }
