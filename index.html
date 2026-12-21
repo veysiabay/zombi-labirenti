@@ -137,7 +137,7 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
 #rotate{display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:50;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:#050c09;font-size:20px}
 #rotate svg{width:84px;height:84px;fill:none;stroke:#ffcf3f;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;animation:tilt 2s ease-in-out infinite}
 @keyframes tilt{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
-@media (pointer:coarse) and (orientation:portrait){#rotate{display:flex}}
+@media (pointer:coarse) and (orientation:portrait){#rotate{display:flex}body.shopping #rotate{display:none}body.shopping #shop{position:fixed}} /* market dik ekranda da açık */
 .mode{display:flex;gap:6px;justify-content:center}
 .mode button.on{border-color:#7cff6b;background:rgba(124,255,107,.2);color:#b9ffad}
 .duel{max-width:440px;padding:10px 14px;border-radius:14px;border:1px solid rgba(255,207,63,.5);background:rgba(255,207,63,.1);font-size:15px;display:flex;flex-direction:column;gap:6px;align-items:center}
@@ -335,6 +335,7 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
 <script>
 // Android uygulaması (Capacitor) mı? Her iki betik de kullanır
 window.NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+window.PWA = !NATIVE && matchMedia('(display-mode: fullscreen), (display-mode: standalone), (display-mode: window-controls-overlay)').matches; // kurulu uygulama (Windows mağazası)
 class Pwa { // Windows/PWA girişleri: kısayol, paylaşım, web+zombi: protokolü ve .zombi dosyasıyla gelen oyun linkleri
   static link(s) { const m = /[?&](f|r|oda)=[^\s&#"]+/.exec(s || ''); if (m) location.replace('./?' + m[0].slice(1)); return !!m; }
   static intake() {
@@ -348,7 +349,8 @@ Pwa.intake();
 </script>
 <script type="module">
 // Firebase: Google girişi + ortak sıralama. Bu ayarlar gizli değildir; güvenliği Firestore kuralları sağlar.
-const CFG = { apiKey: 'AIzaSyCBmdB82HfkQPPO1d_-M5Fl6znudl0JV70', authDomain: 'zombi-labirenti.firebaseapp.com', projectId: 'zombi-labirenti', appId: '1:215863383566:web:21ae631eb0f95d1fbc0e5f' };
+const SELF_AUTH = false; // true: giriş yardımcısı kendi alan adımızda (veysiabay.github.io/__/auth); Google OAuth istemcisine yönlendirme adresi eklenince açılır
+const CFG = { apiKey: 'AIzaSyCBmdB82HfkQPPO1d_-M5Fl6znudl0JV70', authDomain: SELF_AUTH ? 'veysiabay.github.io' : 'zombi-labirenti.firebaseapp.com', projectId: 'zombi-labirenti', appId: '1:215863383566:web:21ae631eb0f95d1fbc0e5f' };
 if (CFG.apiKey) {
   const V = 'https://www.gstatic.com/firebasejs/13.5.1/';
   Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore.js'), import(V + 'firebase-database.js')]).then(([A, U, F, R]) => {
@@ -359,6 +361,7 @@ if (CFG.apiKey) {
         this.user = null; this.profile = null; this.subs = []; this.friends = {}; this.people = {}; this.duels = []; this.stop = [];
         this.rt = rt;
         this.native = NATIVE ? window.Capacitor.Plugins.FirebaseAuthentication : null; // Android Google girişi eklentisi
+        if (PWA && SELF_AUTH) U.getRedirectResult(auth).catch(e => console.warn('giriş', e)); // Google'dan dönüşte girişi tamamla
         U.onAuthStateChanged(auth, u => {
           this.user = u; this.watch(u);
           (u ? F.getDoc(F.doc(db, 'players', u.uid)).then(d => d.exists() ? d.data() : null) : Promise.resolve(null))
@@ -418,6 +421,7 @@ if (CFG.apiKey) {
       }
       drop(id) { return F.deleteDoc(F.doc(db, 'players', this.user.uid, 'duels', id)).catch(() => {}); }
       signIn() {
+        if (!this.native && PWA && SELF_AUTH) return U.signInWithRedirect(auth, new U.GoogleAuthProvider()); // Windows mağazası uygulaması (tam ekran PWA): açılır pencere görünmüyor; sayfa Google'a gidip geri döner
         if (!this.native) return U.signInWithPopup(auth, new U.GoogleAuthProvider());
         // Android uygulaması: Google hesabı telefonun kendi ekranıyla seçilir, kimlik Firebase'e aktarılır
         return this.native.signInWithGoogle().then(r => U.signInWithCredential(auth, U.GoogleAuthProvider.credential(r.credential.idToken)));
@@ -2186,11 +2190,11 @@ class Shop { // market ekranı: 10 seviyeli zırh setleri
     Hero.setAuto(Store.get('zombiMove') === 'auto'); // oyuncunun hareket tercihi (varsayılan: basılı tut)
     document.querySelectorAll('.moveBtn').forEach(b => b.addEventListener('click', () => Hero.setAuto(!Hero.auto)));
     $('#pmShop').addEventListener('click', () => { $('#pmenu').classList.add('hide'); this.open(); }); // oyun içi menüden (oyun duraklamış)
-    $('#shopClose').addEventListener('click', () => { $('#shop').classList.add('hide'); if (g.state === 'pmenu') $('#pmenu').classList.remove('hide'); });
+    $('#shopClose').addEventListener('click', () => { $('#shop').classList.add('hide'); document.body.classList.remove('shopping'); if (g.state === 'pmenu') $('#pmenu').classList.remove('hide'); });
     $('#gunAd').addEventListener('click', () => g.ads.showRewarded().then(ok => { if (ok) g.arsenal.add('sok'); this.open(); }));
-    $('#shopLogin').addEventListener('click', () => g.cloud && g.cloud.signIn().catch(() => {}));
+    $('#shopLogin').addEventListener('click', () => g.cloud && g.cloud.signIn().catch(e => { if (e && e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') $('#shopMsg').textContent = 'Giriş olmadı: ' + (e.code || e.message || 'bağlantı'); }));
   }
-  open() { this.g.ads.prepare('shock-chain', ok => Ads.button($('#gunAd'), ok, '▶ Reklam izle · +1 Şok Zinciri')); $('#gunInfo').textContent = 'Mermilerin: Pompalı Tüfek ×' + (this.g.arsenal.n.pompali || 0) + ' · Şok Zinciri ×' + (this.g.arsenal.n.sok || 0); $('#shopMsg').textContent = ''; $('#shop').classList.remove('hide'); this.render(); }
+  open() { document.body.classList.add('shopping'); this.g.ads.prepare('shock-chain', ok => Ads.button($('#gunAd'), ok, '▶ Reklam izle · +1 Şok Zinciri')); $('#gunInfo').textContent = 'Mermilerin: Pompalı Tüfek ×' + (this.g.arsenal.n.pompali || 0) + ' · Şok Zinciri ×' + (this.g.arsenal.n.sok || 0); $('#shopMsg').textContent = ''; $('#shop').classList.remove('hide'); this.render(); }
   render() {
     const G = this.g.gear, hero = this.g.heroName, list = $('#shopList'); list.textContent = '';
     const d = G.d || { pts: 0, bk: 0, min: 0, own: {}, wear: '' };
@@ -2883,7 +2887,7 @@ class Game {
     if (!c) return;
     const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
     const btn = (txt, cls, fn) => { const b = el('button', 'sm ' + cls, txt); b.addEventListener('click', fn); return b; };
-    const row = el('div', 'row'), err = el('div', 'err'), fail = e => { err.textContent = e && e.code === 'permission-denied' ? 'Bu ad alınmış, başka bir ad dene.' : 'İşlem yapılamadı, tekrar dene.'; };
+    const row = el('div', 'row'), err = el('div', 'err'), fail = e => { err.textContent = e && e.code === 'permission-denied' ? 'Bu ad alınmış, başka bir ad dene.' : 'İşlem yapılamadı, tekrar dene.' + (e && e.code ? ' (' + e.code + ')' : ''); };
     if (!c.user) {
       row.append(btn('Google ile giriş', 'g', () => c.signIn().catch(e => { if (e && e.code !== 'auth/popup-closed-by-user' && !/cancel/i.test(e.message || '')) fail(e); })));
       box.append(row, el('small', '', 'Giriş yapmadan da oynayabilirsin; ortak sıralamaya girmek için giriş yap. Adın Google hesabından otomatik alınır (ör. Ayşe K.), istersen değiştirebilirsin. E-postan sıralamada gösterilmez.'));
