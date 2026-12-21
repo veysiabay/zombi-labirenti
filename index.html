@@ -1828,7 +1828,7 @@ class Ads {
     return new Promise(done => {
       if (!this.live) return done();
       let started = false; const end = this.once(done);
-      setTimeout(() => { if (!started) end(); }, 2500); setTimeout(end, 60000); // Google yanıt vermezse ya da reklam kapanmazsa oyun beklemez
+      setTimeout(() => { if (!started) end(); }, 1500); setTimeout(end, 60000); // Google yanıt vermezse ya da reklam kapanmazsa oyun beklemez
       window.adBreak({ type: 'next', name: 'level-done', beforeAd: () => { started = true; this.mute(true); }, afterAd: () => this.mute(false), adBreakDone: () => end() });
     });
   }
