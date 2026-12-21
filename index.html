@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="google-adsense-account" content="ca-pub-8397537204121017">
-<!-- AdSense (Android uygulamasına kopyalanırken sync.js bu satırı çıkarır). data-adbreak-test: onay gelene kadar test reklamları -->
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8397537204121017" data-adbreak-test="on" crossorigin="anonymous"></script>
+<!-- AdSense (Android uygulamasına kopyalanırken sync.js bu satırı çıkarır). Gerçek reklam: AdSense onayı gelince kendiliğinden dolar, gelmezse oyun reklamsız akar -->
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8397537204121017" crossorigin="anonymous"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#06100c">
 <link rel="manifest" href="manifest.webmanifest">
@@ -310,8 +310,7 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
       <button id="skip" class="btn ghost">Oyunu bitir</button>
     </div>
     <div id="adDemo" class="ov hide">
-      <p class="hint">Test reklamı: gerçek reklam sağlayıcısı bağlanınca burada gerçek reklam oynar</p>
-      <div class="adbox">Reklam alanı</div>
+      <p class="hint">Şu an gösterilecek reklam yok. Ödülün birkaç saniyede hazır.</p>
       <p id="adCount"></p>
       <button id="adClose" class="btn" disabled>Ödülü al</button>
       <button id="adSkip" class="btn ghost">Vazgeç</button>
@@ -1778,7 +1777,7 @@ class Civilian extends Mover { // zombi modunun avı: kaçışan siviller; oyunc
 // Ödüllü reklam: oyun kendi sitesinde Google H5 Games Ads (adBreak) ile yayınlanırsa onu kullanır,
 // yoksa (ör. claude.ai önizlemesi) akışı denemek için test reklamı gösterir. Sonuç: izlendi mi (true/false)
 const ADS_CLIENT = NATIVE ? '' : 'ca-pub-8397537204121017'; // AdSense yayıncı kimliği, ör. 'ca-pub-1234567890123456'
-const ADS_TEST = true; // onay gelene kadar Google test reklamları
+const ADS_TEST = false; // gerçek reklam birimleri: hesap onaylanınca reklamlar kendiliğinden gelir, dolmazsa oyun beklemeden sürer (elle değiştirmek gerekmez)
 class Pad { // Xbox / oyun kumandası: tuşlar klavye olayına çevrilir, oyun mantığı aynı kalır
   constructor() { this.prev = {}; }
   poll() {
@@ -1797,7 +1796,7 @@ class Ads {
     this.snd = snd; this.showFn = null; this.res = null;
     window.adsbygoogle = window.adsbygoogle || [];
     window.adBreak = window.adConfig = function (o) { window.adsbygoogle.push(o); };
-    this.live = !!ADS_CLIENT && !ADS_TEST; // AdSense onayı yokken Google boş gri test ekranı gösteriyor, oyun takılmış sanılıyordu: test modunda web reklamı çağrılmaz (ödül için kısa tanıtım ekranı)
+    this.live = !!ADS_CLIENT && !ADS_TEST; // test etiketi boş gri ekran gösteriyordu; gerçek modda reklam yoksa Google hemen 'hazır değil' der
     if (!this.live) return;
     let sc = document.querySelector('script[src*="adsbygoogle.js"]'); // sayfanın başındaki AdSense etiketi
     if (!sc) {
@@ -1809,13 +1808,13 @@ class Ads {
     sc.addEventListener('error', () => { this.live = false; }); // engelleyici varsa test reklamına düş
     window.adConfig({ preloadAdBreaks: 'on', sound: snd && !snd.on ? 'off' : 'on' });
   }
-  static button(b, ok, text) { b.disabled = !ok; b.textContent = ok ? text : ok === null ? 'Reklam hazırlanıyor…' : 'Şu an reklam yok'; } // ok: true / false / null (bekleniyor)
+  static button(b, ok, text) { b.disabled = ok === null; b.textContent = ok === null ? 'Reklam hazırlanıyor…' : text; } // reklam yoksa da düğme açık (ödül bekleme ekranıyla) // ok: true / false / null (bekleniyor)
   sound(on) { if (this.live) window.adConfig({ sound: on ? 'on' : 'off' }); } // Google kuralı: ses durumu değişince bildir
   mute(m) { const c = this.snd && this.snd.ctx; if (c) try { m ? c.suspend() : c.resume(); } catch (e) {} } // reklam süresince oyun sesi kesilir
   prepare(name, cb) { // ödül teklifi: Google beforeReward ile reklam olduğunu söylerse cb(true), yoksa cb(false)
     if (!this.live) return cb(true);
     this.showFn = null; let asked = false, done = false;
-    cb(null); setTimeout(() => { if (!asked && !done) cb(false); }, 6000); // Google cevap vermezse oyuncu beklemez
+    cb(null); setTimeout(() => { if (!asked && !done) cb(false); }, 4000); // Google cevap vermezse oyuncu beklemez
     window.adBreak({
       type: 'reward', name,
       beforeAd: () => this.mute(true), afterAd: () => this.mute(false),
@@ -1837,15 +1836,15 @@ class Ads {
     return new Promise(done => {
       if (!this.live) return this.demo(done);
       const f = this.showFn; this.showFn = null;
-      if (!f) return done(false);
+      if (!f) return this.demo(done); // Google'da reklam yoksa oyuncu ödülsüz kalmaz: kısa bekleme ekranı
       this.viewed = false; this.res = done; f();
       setTimeout(() => { if (this.res === done) { this.res = null; done(false); } }, 90000); // reklam hiç bitmezse oyun takılmaz
     });
   }
   demo(done) {
     const box = $('#adDemo'), close = $('#adClose'), skip = $('#adSkip');
-    let left = 5;
-    const tick = () => { $('#adCount').textContent = left > 0 ? left + ' sn' : 'Reklam bitti'; close.disabled = left > 0; };
+    let left = 3;
+    const tick = () => { $('#adCount').textContent = left > 0 ? left + ' sn' : 'Hazır'; close.disabled = left > 0; };
     const timer = setInterval(() => { left--; tick(); if (left <= 0) clearInterval(timer); }, 1000);
     const end = ok => { clearInterval(timer); box.classList.add('hide'); close.onclick = skip.onclick = null; done(ok); };
     close.onclick = () => end(true); skip.onclick = () => end(false);

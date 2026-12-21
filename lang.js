@@ -729,6 +729,8 @@ const LANG = new Lang({
 "Ateş": ["Fire", "Feuer", "Disparar", "إطلاق"],
 "Mermilerin: Pompalı Tüfek ×{}": ["Your ammo: Shotgun ×{}", "Deine Munition: Schrotflinte ×{}", "Tu munición: Escopeta ×{}", "ذخيرتك: بندقية الخرطوش ×{}"],
 "Şok Zinciri ×{}": ["Shock Chain ×{}", "Schockkette ×{}", "Cadena de Choque ×{}", "سلسلة الصدمة ×{}"],
+"Şu an gösterilecek reklam yok. Ödülün birkaç saniyede hazır.": ["No ad to show right now. Your reward is ready in a few seconds.", "Gerade keine Werbung verfügbar. Deine Belohnung ist gleich bereit.", "No hay anuncios ahora. Tu recompensa estará lista en unos segundos.", "لا يوجد إعلان الآن. مكافأتك جاهزة خلال ثوانٍ."],
+"Hazır": ["Ready", "Bereit", "Listo", "جاهز"],
 "Reklam hazırlanıyor…": ["Preparing ad…", "Werbung wird vorbereitet…", "Preparando anuncio…", "جارٍ تجهيز الإعلان…"],
 "Şu an reklam yok": ["No ad available right now", "Gerade keine Werbung verfügbar", "No hay anuncios ahora", "لا يوجد إعلان الآن"],
 "▶ Reklam izle · +1 Şok Zinciri": ["▶ Watch ad · +1 Shock Chain", "▶ Werbung ansehen · +1 Schockkette", "▶ Ver anuncio · +1 Cadena de Choque", "▶ شاهد إعلانًا · +1 سلسلة الصدمة"],
