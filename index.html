@@ -240,7 +240,7 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
       <p id="shopInfo" class="hint"></p>
       <button id="shopLogin" class="btn hide">Google ile giriş</button>
       <p id="shopAdmin" class="hint hide">Yönetici · hediye alacak oyuncu: <input id="giftName" maxlength="12" placeholder="Oyuncu adı" aria-label="Oyuncu adı" autocomplete="off"></p>
-      <p class="hint"><span id="gunInfo"></span> <button id="gunAd" class="sm">▶ Reklam izle · +1 Şok Zinciri</button></p>
+      <p class="hint"><span id="gunInfo"></span> <button id="gunAd" class="sm">▶ Reklam izle · +2 Şok Zinciri</button></p>
       <div id="shopList" class="shop"></div>
       <p id="shopMsg" class="hint"></p>
       <button id="shopClose" class="btn ghost">Kapat</button>
@@ -306,7 +306,7 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
     <div id="offer" class="ov hide">
       <h2>Canın bitti!</h2>
       <p>Bir reklam izle, 1 can kazan ve kaldığın yerden devam et.</p>
-      <button id="watch" class="btn">Reklam izle, +1 can</button>
+      <button id="watch" class="btn">Reklam izle, +2 can</button>
       <button id="skip" class="btn ghost">Oyunu bitir</button>
     </div>
     <div id="adDemo" class="ov hide">
@@ -1661,7 +1661,7 @@ class Boss extends Zombie { // iri zombi: zorluğa göre canı ve hızı artar; 
     if (!remote) {
       g.snd.shot(); g.shake = 0.3; g.fx.burst(this.px, this.py, '#ff3b3b', 30, 170);
       if (hp > 0) { g.addScore(300, this.px, this.py - 30); g.fx.text(this.px, this.py - 44, this.kind.name + ' ' + hp + '/' + this.max); g.snd.roar(0.6); }
-      else { g.addScore(1000 * (1 + g.wave) + 200 * this.max, this.px, this.py - 30); g.points(10); }
+      else { g.addScore(1000 * (1 + g.wave) + 200 * this.max, this.px, this.py - 30); g.points(25); }
     }
     if (!guest && hp > 0 && this.kind.id === 'farekral') this.spawn(g, 1); // vurdukça sırtından fare kopar
     if (guest || hp > 0) { if (!guest) this.hp = hp; this.reset(); this.wait = 1.5; this.scared = g.fright > 0; return; }
@@ -1716,7 +1716,7 @@ class Clicker extends Zombie { // Hastane 2. kat: kör, kulakları keskin. Kakı
     if (guest) g.coop.kill(g.zombies.indexOf(this));
     if (!remote) {
       g.snd.shot(); g.shake = 0.3; g.fx.burst(this.px, this.py, '#ff3b3b', 26, 160);
-      g.addScore(hp > 0 ? 300 : 1500, this.px, this.py - 30); if (hp <= 0) g.points(5);
+      g.addScore(hp > 0 ? 300 : 1500, this.px, this.py - 30); if (hp <= 0) g.points(10);
       g.fx.text(this.px, this.py - 44, hp > 0 ? 'Kakırdayan ' + hp + '/' + this.max : 'Kakırdayan öldü!');
     }
     if (!guest) this.hp = hp;
@@ -1992,7 +1992,7 @@ class Arsenal {
       .sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y)).slice(0, w.kill);
     this.n[w.id]--; this.save(); g.snd.shot(); g.shake = 0.2; if (w.id === 'fisek') g.flare = 8;
     g.fx.text(h.px, h.py - 30, hit.length ? w.name + ' ×' + hit.length : 'Iska!');
-    hit.forEach(z => { g.fx.burst(z.px, z.py, w.color, 26, 160); g.addScore(200, z.px, z.py - 10); g.points(2); z.reset(); z.wait = 2.5; });
+    hit.forEach(z => { g.fx.burst(z.px, z.py, w.color, 26, 160); g.addScore(200, z.px, z.py - 10); g.points(4); z.reset(); z.wait = 2.5; });
   }
 }
 
@@ -2169,14 +2169,14 @@ class Rules { // oyunun bütün kuralları tek ekranda; değerler oyunun kendi t
     const shop = GEAR.map(g => '<b>' + g.mat + ' · ' + g.name + '</b>: ' + g.price + ' puan, ' + BOSSES[g.boss - 1].name + ' bossunu yen ve toplam ' + g.min + ' dk oyun' + (g.need ? ', önce ' + GEAR.find(x => x.id === g.need).name + ' setini al' : '') + ' · zombi ısırığında can -%' + g.dmg[0] + ', boss saldırısında -%' + g.dmg[1] + ', silah süresi +%' + Math.round((g.gun - 1) * 100));
     $('#rulesBox').innerHTML =
       sec('Amaç', ['Şehirde ' + PLACES.length + ' mekân var (' + PLACES.map(p => p.name).join(', ') + '). Her mekân ' + FLOORS + ' kat.', 'Bir katı bitirmek için labirentteki bütün beyinleri topla. Her mekânın bir görevi ve hikâyesi var.', 'Yön: ok tuşları / WASD; telefonda ekranı kaydır. Menü: ☰ ya da Esc.'])
-      + sec('Can ve zombiler', ['3 canla başlarsın; zombi değerse 1 can gider.', 'Can kaybettiğin bir katı bitirirsen 1 can geri gelir.', 'Canın bitince bir reklam izleyip +1 canla kaldığın yerden devam edebilirsin.', 'Zombi sayısı her 5 katta bir artar (en fazla 8).'])
+      + sec('Can ve zombiler', ['3 canla başlarsın; zombi değerse 1 can gider.', 'Can kaybettiğin bir katı bitirirsen 1 can geri gelir.', 'Canın bitince bir reklam izleyip +2 canla kaldığın yerden devam edebilirsin.', 'Zombi sayısı her 5 katta bir artar (en fazla 8).'])
       + sec('Silah', ['Büyük parlayan silahı alınca zombiler bir süre korkar; o sürede onları vurabilirsin.', 'Aynı silahla art arda vurdukça skor ikiye katlanır: 200, 400, 800…', 'Vurulan zombi kafesine döner ve 2,5 sn sonra yeniden çıkar.', 'Köpek Boncuk: Market\'ten sahiplenince seni izler, yaklaşan zombiye havlar ve 20 sn\'de bir ısırığı senin yerine üstlenir (bosslar hariç). Köpek Zırhı yoksa enfekte olur; ikinci ısırıkta taraf değiştirir. Market\'te tedavi edebilirsin.', 'Özel silahlar: oyunda her 5 dk Pompalı Tüfek (en yakın 2 zombi), her 10 dk ya da Market\'te reklam izleyince Şok Zinciri (en yakın 3 zombi) mermisi kazanırsın. Ateş: 🔫 tuşu ya da F. Bosslara işlemez.'])
       + sec('Güçlendirmeler (haritada kısa süre durur)', Object.keys(POWERS).map(k => '<b>' + POWERS[k].label + '</b>' + (POWERS[k].time ? ': ' + POWERS[k].time + ' sn' : ': yakındaki beyinleri anında çeker')))
       + sec('Karakterler', Object.keys(PERKS).map(k => '<b>' + k.charAt(0).toUpperCase() + k.slice(1) + '</b>: ' + PERKS[k].text))
       + sec('Zombi modu', ['Roller ters döner: sen zombisin. Amacın farklı: labirentte kaçışan sivilleri yakalayıp ısırmak. Hepsini enfekte edince kat biter (sivil başına 300 skor).', 'Avcılar seni kovalar; taze kalp alınca onlar korkar ve sen onları kovalarsın. Beyinler yalnızca ek skor verir.', 'Sivil sayısı kat ve tur ilerledikçe artar (en fazla 8).'])
       + sec('Hayvan zombiler', ['Fare: küçük ve çok hızlı. Uzaktayken rastgele koşuşturur, 6 kareden yakına gelince üstüne atılır. Kanalizasyonda sürüyle gezer.', 'Köpek: kokunu alır. 3 saniye deli gibi koşar, sonra 2 saniye soluklanmak için durur; kaçmak için o anı kolla.', 'Karga: duvar tanımaz, duvarların üstünden uçar ama yavaştır. Yakınındayken gaklarsa bütün sürü birkaç saniye hızlanır.', 'Fare Kral (Kanalizasyon bossu): 12 saniyede bir yuvadan fare çağırır, vurdukça sırtından fare kopar.', 'Zombi Goril (Hayvanat Bahçesi bossu): 10 saniyede bir göğsünü yumruklar; yer sarsılır, yakınındaysan bir an kıpırdayamazsın, ardından üstüne koşar.'])
       + sec('Boss', ['Her mekânın son katında bir boss çıkar: ' + BOSSES.map(b => b.name).join(', ') + '. Zombi modunda ' + HUNTER_BOSS.name + ' gelir.', 'Boss normal zombiden iri ve dayanıklıdır; yalnızca silahlıyken (zombi modunda kalple) vurulur. Mekân ve tur zorlaştıkça canı ve hızı artar (ilk boss 3 vuruş).', 'Boss yaşarken haritaya 8 saniyede bir yeni silah düşer. Boss yenilmeden kat bitmez.', 'Zombi sayısı: boss katlarında en fazla 4, diğer katlarda en fazla 6.', BOSSES[1].name + ' 25 saniyede bir kafesten yeni hasta çağırır; çağrılanlar tek atışta yok olur.', 'Boss yenince büyük skor ve +10 market puanı.', 'Hastane 2. katında yalnızca kör Kakırdayan vardır: 5-20 saniyede bir boğuk boğuk kakırdar. O sırada hareket edersen senden 5 kat hızlı kovalar; durursan (Boşluk tuşu ya da ekrana kısa dokunuş) o da durur. Silahın varken yine kovalar ama yanına gelince canı yanar ve labirentin rastgele bir köşesinde yeniden belirir; 3 vuruşta ölür.'])
-      + sec('Market puanı', ['Google ile giriş yaptıysan zombi vurmak ya da sivil ısırmak +2, kat bitirmek +5, boss yenmek +10, birlikte oynarken vurmak +2 bonus puan verir.', 'Puanların, oyun süren ve insan modunda yendiğin boss\'lar hesabında saklanır; her cihazda aynıdır.'])
+      + sec('Market puanı', ['Google ile giriş yaptıysan zombi vurmak ya da sivil ısırmak +4, kat bitirmek +10, boss yenmek +25, birlikte oynarken vurmak +3 bonus puan verir.', 'Puanların, oyun süren ve insan modunda yendiğin boss\'lar hesabında saklanır; her cihazda aynıdır.'])
       + sec('Market ve kıyafetler', ['Market ana menüde ve oyun içindeki ☰ Menü\'de; oyun sırasında labirentte market yok.'].concat(shop, ['Giyilen kıyafet zombi ısırığını belli bir ihtimalle engeller; her engellemede yıpranır. Dayanıklılığı biterse yarı fiyatına tamir edilir.', 'Kıyafet, silah ve kalp süresini de uzatır.']))
       + sec('Birlikte oyna', ['Aynı labirentte en fazla 4 kişi aynı zombilere karşı oynar; isimler karakterlerin üstünde görünür.', 'Birlikte oynarken de her mekânın son katında boss çıkar; herkes aynı boss\'a vurur, son vuruşu yapan büyük puanı alır, boss yenilince herkesin hesabına işlenir.', 'Birlikte oynarken hikâye sahneleri, reklamlar, güçlendirmeler, siviller ve Market binası yoktur.']);
     $('#rules').classList.remove('hide');
@@ -2191,15 +2191,15 @@ class Shop { // market ekranı: 10 seviyeli zırh setleri
     document.querySelectorAll('.moveBtn').forEach(b => b.addEventListener('click', () => Hero.setAuto(!Hero.auto)));
     $('#pmShop').addEventListener('click', () => { $('#pmenu').classList.add('hide'); this.open(); }); // oyun içi menüden (oyun duraklamış)
     $('#shopClose').addEventListener('click', () => { $('#shop').classList.add('hide'); document.body.classList.remove('shopping'); if (g.state === 'pmenu') $('#pmenu').classList.remove('hide'); });
-    $('#gunAd').addEventListener('click', () => g.ads.showRewarded().then(ok => { if (ok) g.arsenal.add('sok'); this.open(); }));
+    $('#gunAd').addEventListener('click', () => g.ads.showRewarded().then(ok => { if (ok) { g.arsenal.add('sok'); g.arsenal.add('sok'); } this.open(); }));
     $('#shopLogin').addEventListener('click', () => g.cloud && g.cloud.signIn().catch(e => { if (e && e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') $('#shopMsg').textContent = 'Giriş olmadı: ' + (e.code || e.message || 'bağlantı'); }));
   }
-  open() { document.body.classList.add('shopping'); this.g.ads.prepare('shock-chain', ok => Ads.button($('#gunAd'), ok, '▶ Reklam izle · +1 Şok Zinciri')); $('#gunInfo').textContent = 'Mermilerin: Pompalı Tüfek ×' + (this.g.arsenal.n.pompali || 0) + ' · Şok Zinciri ×' + (this.g.arsenal.n.sok || 0); $('#shopMsg').textContent = ''; $('#shop').classList.remove('hide'); this.render(); }
+  open() { document.body.classList.add('shopping'); this.g.ads.prepare('shock-chain', ok => Ads.button($('#gunAd'), ok, '▶ Reklam izle · +2 Şok Zinciri')); $('#gunInfo').textContent = 'Mermilerin: Pompalı Tüfek ×' + (this.g.arsenal.n.pompali || 0) + ' · Şok Zinciri ×' + (this.g.arsenal.n.sok || 0); $('#shopMsg').textContent = ''; $('#shop').classList.remove('hide'); this.render(); }
   render() {
     const G = this.g.gear, hero = this.g.heroName, list = $('#shopList'); list.textContent = '';
     const d = G.d || { pts: 0, bk: 0, min: 0, own: {}, wear: '' };
     $('#shopLogin').classList.toggle('hide', !!G.d || !(this.g.cloud && !this.g.cloud.user));
-    $('#shopInfo').textContent = !G.d ? 'Puan kazanmak ve kıyafet almak için Google ile giriş yap: puanların ve kıyafetlerin hesabında saklanır, her cihazda aynıdır.' : 'Puanın: ' + d.pts + ' · Yenilen boss: ' + d.bk + '/' + BOSSES.length + ' · Toplam süre: ' + Math.floor(d.min) + ' dk. Puan: zombi vurmak +2, kat bitirmek +5, birlikte vurmak +2 bonus.';
+    $('#shopInfo').textContent = !G.d ? 'Puan kazanmak ve kıyafet almak için Google ile giriş yap: puanların ve kıyafetlerin hesabında saklanır, her cihazda aynıdır.' : 'Puanın: ' + d.pts + ' · Yenilen boss: ' + d.bk + '/' + BOSSES.length + ' · Toplam süre: ' + Math.floor(d.min) + ' dk. Puan: zombi vurmak +4, kat bitirmek +10, birlikte vurmak +3 bonus.';
     GEAR.concat(PETS).forEach(g => {
       const pet = !g.dmg; // köpek kartları
       const own = d.own[g.id], c = document.createElement('div'), el = (t, cls, txt) => { const e = document.createElement(t); if (cls) e.className = cls; if (txt) e.textContent = txt; c.appendChild(e); return e; };
@@ -2580,7 +2580,7 @@ class Game {
     if (this.civs) this.civs = this.civs.filter(v => { // zombi modu: sivili ısır
       v.update(dt, this);
       if (Math.hypot(v.x - this.hero.x, v.y - this.hero.y) > 0.65) return true;
-      this.addScore(300, v.px, v.py - 12); this.points(2); this.snd.shot(); this.fx.burst(v.px, v.py, '#7bd84e', 22, 120); this.fx.text(v.px, v.py - 28, 'Enfekte!');
+      this.addScore(300, v.px, v.py - 12); this.points(4); this.snd.shot(); this.fx.burst(v.px, v.py, '#7bd84e', 22, 120); this.fx.text(v.px, v.py - 28, 'Enfekte!');
       return false;
     });
     if (this.boss && (this.gunT += dt) > 8) { this.gunT = 0; this.maze.drop(this.hero); } // boss yaşarken silah tükenmesin
@@ -2590,10 +2590,10 @@ class Game {
       if (!z.scared && (this.powers.active('ghost') || this.powers.active('bolt'))) continue; // görünmez ya da donmuşken zarar yok
       if (z.scared && z.boss) { z.hit(this); continue; }
       if (z.clicker && this.fright > 0) { z.hurt(this); continue; }
-      if (z.scared && z.weak) { if (this.coop.on && !this.coop.host) this.coop.kill(this.zombies.indexOf(z)); this.addScore(200, z.px, z.py - 10); this.points(2); this.snd.shot(); this.fx.burst(z.px, z.py, '#7cff6b', 24, 150); this.zombies.splice(this.zombies.indexOf(z), 1); continue; } // Başhekim'in hastası: tek atışta yok olur
+      if (z.scared && z.weak) { if (this.coop.on && !this.coop.host) this.coop.kill(this.zombies.indexOf(z)); this.addScore(200, z.px, z.py - 10); this.points(4); this.snd.shot(); this.fx.burst(z.px, z.py, '#7cff6b', 24, 150); this.zombies.splice(this.zombies.indexOf(z), 1); continue; } // Başhekim'in hastası: tek atışta yok olur
       if (z.scared) {
         this.addScore(200 << this.combo, z.px, z.py - 10); this.combo++;
-        this.points(2 + (this.coop.on && this.coop.cast.length ? 2 : 0)); // birlikte oynarken takım bonusu
+        this.points(4 + (this.coop.on && this.coop.cast.length ? 3 : 0)); // birlikte oynarken takım bonusu
         this.snd.shot(); this.fx.burst(z.px, z.py, '#7cff6b', 24, 150); this.shake = 0.15;
         z.reset(); z.wait = 2.5;
         if (this.coop.on && !this.coop.host) this.coop.kill(this.zombies.indexOf(z));
@@ -2610,7 +2610,7 @@ class Game {
       this.snd.die(); this.vibrate(250); this.fx.burst(this.hero.px, this.hero.py, '#ff3b3b', 26, 120);
       return;
     }
-    if ((this.civs ? !this.civs.length : !this.maze.dots) && !this.boss) { this.dog.joy(this); this.points(5); this.gear.flush(); if (this.cloud && !this.duel) this.cloud.submit(this.score, this.level).catch(() => {}); this.state = 'clear'; this.timer = 1.8; this.snd.level(); this.bonus = this.lives < 3; if (this.bonus) this.lives++; } // kayıp can varsa bölüm sonunda geri ver
+    if ((this.civs ? !this.civs.length : !this.maze.dots) && !this.boss) { this.dog.joy(this); this.points(10); this.gear.flush(); if (this.cloud && !this.duel) this.cloud.submit(this.score, this.level).catch(() => {}); this.state = 'clear'; this.timer = 1.8; this.snd.level(); this.bonus = this.lives < 3; if (this.bonus) this.lives++; } // kayıp can varsa bölüm sonunda geri ver
   }
   update(dt) {
     this.fx.update(dt);
@@ -2638,14 +2638,14 @@ class Game {
   respawn() { this.hp = 100; this.dog.reset(); this.hero.reset(); if (this.coop.on) this.safe = 2; else this.zombies.forEach(z => z.reset()); this.fright = 0; this.powers.clear(); this.ready(); }
   offer() { // "Reklam izle" yalnız Google gösterilecek reklam olduğunu söyleyince açılır (Ad Placement kuralı)
     this.state = 'offer';
-    this.ads.prepare('extra-life', ok => Ads.button($('#watch'), ok, 'Reklam izle, +1 can'));
+    this.ads.prepare('extra-life', ok => Ads.button($('#watch'), ok, 'Reklam izle, +2 can'));
     $('#offer').classList.remove('hide');
   }
   watchAd() { // izlenen her reklam 1 can verir, oyun kaldığı yerden sürer
     $('#offer').classList.add('hide');
     this.ads.showRewarded().then(ok => {
       if (!ok) return this.offer();
-      this.lives = 1; this.snd.level(); this.respawn();
+      this.lives = 2; this.snd.level(); this.respawn();
     });
   }
   resume() { $('#offer').classList.add('hide'); this.gameOver(); }
