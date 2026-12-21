@@ -296,6 +296,7 @@ const LANG = new Lang({
 "Rakip {}: {}": ["Rival {}: {}", "Gegner {}: {}", "Rival {}: {}", "المنافس {}: {}"],
 "Rakip {}: {} (bitti)": ["Rival {}: {} (finished)", "Gegner {}: {} (fertig)", "Rival {}: {} (terminó)", "المنافس {}: {} (انتهى)"],
 "Duraklatıldı": ["Paused", "Pausiert", "En pausa", "متوقف مؤقتًا"],
+"Devam için ekrana dokun": ["Tap the screen to continue", "Zum Fortfahren tippen", "Toca la pantalla para seguir", "المس الشاشة للمتابعة"],
 "Devam için P ya da ☰ Menü": ["P or ☰ Menu to continue", "P oder ☰ Menü zum Weiterspielen", "P o ☰ Menú para continuar", "P أو ☰ القائمة للمتابعة"],
 "Seviye tamam!": ["Level complete!", "Level geschafft!", "¡Nivel superado!", "اكتملت المرحلة!"],
 "+1 can kazandın": ["+1 life earned", "+1 Leben erhalten", "+1 vida ganada", "ربحت روحًا إضافية"],

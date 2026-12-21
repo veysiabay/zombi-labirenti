@@ -46,11 +46,12 @@ body{background:#050c09 radial-gradient(120% 80% at 50% 0%,#1b4a30 0%,#0b1d14 45
 .shop{display:flex;gap:10px;overflow-x:auto;max-width:100%;padding:4px 2px 10px}
 .card{flex:0 0 156px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 8px;border-radius:16px;border:2px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);font-size:13px;text-align:center}
 .card.on{border-color:#ffcf3f;background:rgba(255,207,63,.12)}
-.card img{height:96px}.card.lock img{filter:brightness(.55) saturate(.6)}
+.card img{height:96px;max-width:100%}.card.lock img{filter:brightness(.55) saturate(.6)}
 .card b{font-size:15px}.card .req{opacity:.75;line-height:1.35}.card .ok{color:#7cff6b}.card .no{color:#ff8f8f}
 .card .bar{width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.card .bar i{display:block;height:100%;background:#7cff6b}
 .card button{margin-top:auto}
-@media (max-height:500px){.card{flex-basis:132px;padding:6px}.card img{height:70px}#shop h2{font-size:24px}}
+#shop .shop{flex-shrink:0}#shop p{max-width:62ch}
+@media (max-height:500px),(pointer:coarse){#shop{gap:6px;padding:8px 12px 0}#shop h2{font-size:22px;margin:0}#shop p{font-size:13px}#shop .shop{flex-wrap:wrap;justify-content:center;overflow:visible}.card{flex-basis:140px;padding:6px}.card img{height:70px}.card button{min-height:38px}#shopClose{position:sticky;bottom:0;flex-shrink:0;margin-bottom:8px;background:rgba(4,10,7,.92)}} /* telefon: kartlar alt alta sarılır, sayfa dikey kayar, Kapat hep görünür */
 #pmLink,#fmineLink,#lbLink{width:min(90vw,420px);font-size:13px}
 #story{cursor:pointer}
 .story{display:flex;flex-direction:column;gap:14px;max-width:600px;text-align:left}
@@ -1647,10 +1648,10 @@ class Boss extends Zombie { // iri zombi: zorluğa göre canı ve hızı artar; 
   }
   static img(id) { // yüklenene kadar null
     const B = Boss.cache || (Boss.cache = {});
-    if (!B[id]) { B[id] = new Image(); B[id].src = 'img/boss/' + id + '.webp'; }
+    if (!B[id]) { B[id] = new Image(); B[id].src = 'img/boss/' + id + '.webp'; B[id].walkKey = id; } // walkKey: varsa yürüme kareleri (img/yurume)
     return B[id].complete && B[id].naturalWidth ? B[id] : null;
   }
-  static tint(im, color, a) { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = im.naturalWidth; c.height = im.naturalHeight; x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = a; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height); return c; }
+  static tint(im, color, a) { const c = document.createElement('canvas'), x = c.getContext('2d'); c.walkKey = im.walkKey; c.tinted = [color, a]; c.width = im.naturalWidth; c.height = im.naturalHeight; x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = a; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height); return c; }
   hit(g, remote) { // silahlıyken çarpınca bir can gider. remote: başka oyuncunun vuruşu (yönetici uygular, puanı vuran alır)
     const guest = g.coop.on && !g.coop.host, hp = this.hp - 1;
     if (guest) g.coop.kill(g.zombies.indexOf(this)); // canı yönetici düşürür
@@ -2421,7 +2422,7 @@ class Game {
     const hook = () => { this.cloud = window.ZCloud; FriendsUI.pending(); this.gear.bind(this.cloud); this.cloud.on(k => { this.gear.bind(this.cloud); this.syncProgress(); this.panel.invite(); this.buddies.bind(); this.coop.pending(); this.renderAccount(); this.renderInbox(); this.panel.render(); if (k !== 'social') this.refreshBoard(); }); };
     this.panel = new FriendsUI(this); this.coop = new Coop(this); this.buddies = new Buddies(this); this.race = new Race(this); this.gear = new Gear(); this.shop = new Shop(this); this.rules = new Rules(this); this.arsenal = new Arsenal(); this.dog = new Dog(); this.night = new Night();
     this.gear.onChange = () => { if (!$('#shop').classList.contains('hide')) this.shop.render(); if (this.state === 'menu') this.renderPick(); };
-    document.addEventListener('visibilitychange', () => { if (document.hidden) this.gear.flush(); }); // uygulama kapanırken puanları kaydet
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) return; this.gear.flush(); if (this.cloud && this.score > 0) this.cloud.submit(this.score, this.level).catch(() => {}); }); // uygulama kapanırken/arka plana geçerken puanı ve rekoru kaydet (telefonda oyun çoğu zaman 'bitmeden' kapatılır)
     this.story = new Story(this); this.cmap = new CityMap(this);
     if (window.ZCloud) hook(); else addEventListener('zcloud', hook);
     this.best = +Store.get('zombiBest') || 0;
@@ -2431,16 +2432,26 @@ class Game {
     requestAnimationFrame(t => this.loop(t));
   }
   fit() { // tuval ekranın tamamı; labirent ekrana göre üretildiği için kenara kadar dolar
-    const st = $('#stage'), cw = st.clientWidth || innerWidth, ch = st.clientHeight || innerHeight, dpr = Math.min(3, window.devicePixelRatio || 1);
+    const st = $('#stage'), cw = st.clientWidth || innerWidth, ch = st.clientHeight || innerHeight, dpr = Math.min(matchMedia('(pointer:coarse)').matches ? 2 : 3, window.devicePixelRatio || 1); // telefonda 2: 3x tuval her karede çok pahalı (donma)
     const W = this.maze.w * T, H = this.maze.h * T;
     let sx = cw / W, sy = ch / H;
     if (Math.abs(sx / sy - 1) > 0.08) sx = sy = Math.min(sx, sy); // oran çok farklıysa (rövanşta başka ekran) bozmadan ortala
     this.cv.style.width = cw + 'px'; this.cv.style.height = ch + 'px';
     this.cv.width = Math.round(cw * dpr); this.cv.height = Math.round(ch * dpr);
-    this.dpr = dpr; this.kx = sx * dpr; this.ky = sy * dpr; this.k = Math.max(this.kx, this.ky);
     this.ox = (cw - W * sx) / 2 * dpr; this.oy = (ch - H * sy) / 2 * dpr;
+    this.hud = [sx * dpr, sy * dpr, this.ox, this.oy]; // yazılar ve boss çubuğu hep tüm ekrana göre
+    const z = this.zoom = Math.min(1.7, Math.max(1, 560 / Math.min(cw, ch))); // telefon: kamera yaklaşır ve kahramanı izler; geniş ekranda 1 (tüm labirent)
+    this.dpr = dpr; this.kx = sx * dpr * z; this.ky = sy * dpr * z; this.k = Math.max(this.kx, this.ky); this.cam = null;
     this.brain = Sprites.brain(this.k);
     this.bakeWalls(); this.scene.bake(this.cv.width, this.cv.height, this.place);
+  }
+  camera() { // yakınlaşmada görünen bölge kahramanı yumuşakça izler, labirent kenarında durur
+    if (this.zoom === 1) return;
+    const cw = this.cv.width, ch = this.cv.height, h = this.hero, mw = this.maze.w * T * this.kx, mh = this.maze.h * T * this.ky;
+    const clamp = (v, size, view) => size <= view ? (view - size) / 2 : Math.min(0, Math.max(view - size, v));
+    const tx = clamp(cw / 2 - h.px * this.kx, mw, cw), ty = clamp(ch / 2 - h.py * this.ky, mh, ch);
+    if (!this.cam || this.state !== 'play') this.cam = [tx, ty]; else { this.cam[0] += (tx - this.cam[0]) * 0.12; this.cam[1] += (ty - this.cam[1]) * 0.12; }
+    this.ox = this.cam[0]; this.oy = this.cam[1];
   }
   get place() { return Places.of(this.level); }
   get floorNo() { return (this.level - 1) % FLOORS + 1; }
@@ -2595,7 +2606,7 @@ class Game {
       this.snd.die(); this.vibrate(250); this.fx.burst(this.hero.px, this.hero.py, '#ff3b3b', 26, 120);
       return;
     }
-    if ((this.civs ? !this.civs.length : !this.maze.dots) && !this.boss) { this.dog.joy(this); this.points(5); this.gear.flush(); this.state = 'clear'; this.timer = 1.8; this.snd.level(); this.bonus = this.lives < 3; if (this.bonus) this.lives++; } // kayıp can varsa bölüm sonunda geri ver
+    if ((this.civs ? !this.civs.length : !this.maze.dots) && !this.boss) { this.dog.joy(this); this.points(5); this.gear.flush(); if (this.cloud && !this.duel) this.cloud.submit(this.score, this.level).catch(() => {}); this.state = 'clear'; this.timer = 1.8; this.snd.level(); this.bonus = this.lives < 3; if (this.bonus) this.lives++; } // kayıp can varsa bölüm sonunda geri ver
   }
   update(dt) {
     this.fx.update(dt);
@@ -2667,6 +2678,7 @@ class Game {
     const ctx = this.ctx, W = this.maze.w * T, H = this.maze.h * T;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     this.scene.draw(ctx, this.cv.width, this.cv.height, time, this.dpr);
+    this.camera();
     ctx.setTransform(this.kx, 0, 0, this.ky, this.ox, this.oy);
     if (this.shake > 0) ctx.translate((Math.random() - 0.5) * 8 * this.shake, (Math.random() - 0.5) * 8 * this.shake);
     ctx.globalAlpha = this.state === 'clear' ? 0.55 + 0.45 * Math.abs(Math.cos(time * 9)) : 1;
@@ -2682,7 +2694,7 @@ class Game {
     if (this.place.night) this.night.draw(ctx, this, time);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (this.zmode) this.vision(ctx, this.cv.width, this.cv.height, time); else ctx.drawImage(this.scene.vig, 0, 0);
-    ctx.setTransform(this.kx, 0, 0, this.ky, this.ox, this.oy);
+    ctx.setTransform(this.hud[0], 0, 0, this.hud[1], this.hud[2], this.hud[3]);
     if (this.boss && this.state !== 'menu') { // boss can çubuğu
       const b = this.boss, w = Math.min(W * 0.45, 300), x0 = (W - w) / 2;
       ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(x0 - 2, H - 18, w + 4, 16); ctx.fillStyle = '#ff3b3b'; ctx.fillRect(x0, H - 16, w * b.hp / b.max, 12); // alt kenarda: üst bilgi çubuğuyla çakışmasın
@@ -2702,7 +2714,7 @@ class Game {
       eff.forEach(k => { const e = document.createElement('span'); e.className = 'eff'; e.style.borderColor = e.style.color = POWERS[k].color; e.textContent = this.label(k) + ' · ' + Math.ceil(this.powers.on[k]) + ' sn'; box.appendChild(e); });
     }
     if (this.state === 'ready') this.banner(ctx, this.place.name + ' · Kat ' + this.floorNo + '/' + FLOORS, this.goalText());
-    else if (this.state === 'pause') this.banner(ctx, 'Duraklatıldı', 'Devam için P ya da ☰ Menü');
+    else if (this.state === 'pause') this.banner(ctx, 'Duraklatıldı', NATIVE || this.touch ? 'Devam için ekrana dokun' : 'Devam için P ya da ☰ Menü');
     else if (this.state === 'clear') this.banner(ctx, 'Seviye tamam!', this.bonus ? '+1 can kazandın' : '');
     const stop = ['play', 'ready', 'pause'].includes(this.state) && this.zombies.some(z => z.clicker); // Kakırdayan katında altta DUR tuşu
     if (stop !== this.stopShown) { this.stopShown = stop; $('#stopBtn').classList.toggle('hide', !stop); }
@@ -2747,6 +2759,8 @@ class Game {
   }
   screenDims() { const st = $('#stage'); return MazeGen.size(st.clientWidth || innerWidth, st.clientHeight || innerHeight); }
   onResize() { // menüde ya da bölüm başlamadan ekran değişirse labirenti yeni boyuta göre kur
+    const st = $('#stage'), key = st.clientWidth + 'x' + st.clientHeight;
+    if (key === this.sizeKey) return; this.sizeKey = key; // telefonda sistem çubukları aynı boyutla sık 'resize' atar: boşuna yeniden kurmak takılma yapıyordu
     if (this.state === 'menu') return this.setup();
     if (this.fresh && !this.duel) { this.dims = this.screenDims(); this.loadLevel(); } else this.fit();
   }
@@ -2952,7 +2966,7 @@ class Game {
     addEventListener('blur', () => { this.held = {}; this.hero && this.hero.release(); });
     let sx = null, sy = null;
     const st = $('#stage');
-    st.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    st.addEventListener('touchstart', e => { this.touch = true; sx = e.touches[0].clientX; sy = e.touches[0].clientY; if (e.target === this.cv && this.state === 'pause' && !this.portrait()) this.state = 'play'; }, { passive: true }); // duraklamada dokununca devam (telefonda P tuşu yok; oyun donmuş sanılıyordu)
     st.addEventListener('touchend', e => { if (e.target === this.cv && this.state === 'play' && !this.padHeld) this.hero.release(); }, { passive: true }); // parmak kalkınca dur
     st.addEventListener('touchmove', e => {
       e.preventDefault();
