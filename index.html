@@ -1775,7 +1775,8 @@ class Civilian extends Mover { // zombi modunun avı: kaçışan siviller; oyunc
 const ADS_CLIENT = NATIVE ? '' : 'ca-pub-8397537204121017'; // AdSense yayıncı kimliği, ör. 'ca-pub-1234567890123456'
 const ADS_TEST = true; // onay gelene kadar Google test reklamları
 class Ads {
-  constructor() { // ADS_CLIENT doldurulunca Google H5 Games Ads (AdSense) yüklenir; boşken test reklamı gösterilir
+  constructor(snd) { // ADS_CLIENT doldurulunca Google H5 Games Ads (AdSense) yüklenir; boşken test reklamı gösterilir
+    this.snd = snd; this.showFn = null; this.res = null;
     window.adsbygoogle = window.adsbygoogle || [];
     window.adBreak = window.adConfig = function (o) { window.adsbygoogle.push(o); };
     this.live = !!ADS_CLIENT;
@@ -1788,7 +1789,22 @@ class Ads {
       document.head.appendChild(sc);
     }
     sc.addEventListener('error', () => { this.live = false; }); // engelleyici varsa test reklamına düş
-    window.adConfig({ preloadAdBreaks: 'on', sound: 'on' });
+    window.adConfig({ preloadAdBreaks: 'on', sound: snd && !snd.on ? 'off' : 'on' });
+  }
+  static button(b, ok, text) { b.disabled = !ok; b.textContent = ok ? text : ok === null ? 'Reklam hazırlanıyor…' : 'Şu an reklam yok'; } // ok: true / false / null (bekleniyor)
+  sound(on) { if (this.live) window.adConfig({ sound: on ? 'on' : 'off' }); } // Google kuralı: ses durumu değişince bildir
+  mute(m) { const c = this.snd && this.snd.ctx; if (c) try { m ? c.suspend() : c.resume(); } catch (e) {} } // reklam süresince oyun sesi kesilir
+  prepare(name, cb) { // ödül teklifi: Google beforeReward ile reklam olduğunu söylerse cb(true), yoksa cb(false)
+    if (!this.live) return cb(true);
+    this.showFn = null; let asked = false, done = false;
+    cb(null); setTimeout(() => { if (!asked && !done) cb(false); }, 6000); // Google cevap vermezse oyuncu beklemez
+    window.adBreak({
+      type: 'reward', name,
+      beforeAd: () => this.mute(true), afterAd: () => this.mute(false),
+      beforeReward: show => { asked = true; this.showFn = show; cb(true); },
+      adViewed: () => { this.viewed = true; }, adDismissed: () => { this.viewed = false; },
+      adBreakDone: () => { done = true; if (!asked) cb(false); const r = this.res; this.res = null; if (r) r(!!this.viewed); },
+    });
   }
   once(f) { let d = false; return v => { if (!d) { d = true; f(v); } }; }
   interstitial() { // bölüm geçişinde; sıklığı Google kendisi sınırlar
@@ -1796,21 +1812,15 @@ class Ads {
       if (!this.live) return done();
       let started = false; const end = this.once(done);
       setTimeout(() => { if (!started) end(); }, 2500); // Google yanıt vermezse oyun beklemez
-      window.adBreak({ type: 'next', name: 'level-done', beforeAd: () => { started = true; }, adBreakDone: () => end() });
+      window.adBreak({ type: 'next', name: 'level-done', beforeAd: () => { started = true; this.mute(true); }, afterAd: () => this.mute(false), adBreakDone: () => end() });
     });
   }
-  showRewarded() {
+  showRewarded() { // oyuncu teklife tıkladı: Google'ın verdiği showAdFn çağrılır; sonuç adViewed/adDismissed ile gelir
     return new Promise(done => {
       if (!this.live) return this.demo(done);
-      let viewed = false, offered = false; const end = this.once(done);
-      setTimeout(() => { if (!offered) end(true); }, 4000); // reklam gelmezse oyuncu canını yine alır
-      window.adBreak({
-        type: 'reward', name: 'extra-life',
-        beforeReward: showAd => { offered = true; showAd(); },
-        adViewed: () => { viewed = true; },
-        adDismissed: () => {},
-        adBreakDone: () => end(viewed || !offered), // o an reklam yoksa oyuncu cezalandırılmaz
-      });
+      const f = this.showFn; this.showFn = null;
+      if (!f) return done(false);
+      this.viewed = false; this.res = done; f();
     });
   }
   demo(done) {
@@ -1847,6 +1857,7 @@ class AdMobAds extends Ads {
     a.onclick = e => { e.preventDefault(); this.p.showPrivacyOptionsForm().catch(() => {}); };
     const hint = $('.hint'); if (hint) hint.append(' · ', a);
   }
+  prepare(name, cb) { cb(true); } // uygulamada reklam düğmeye basınca yüklenir
   opts(id) { return { adId: id, isTesting: ADS_TEST, immersiveMode: true }; }
   // reklamı yükleyip gösterir; olaylar gelince ya da zaman aşımında biter
   play(prep, show, id, events, wait) {
@@ -2165,7 +2176,7 @@ class Shop { // market ekranı: 10 seviyeli zırh setleri
     $('#gunAd').addEventListener('click', () => g.ads.showRewarded().then(ok => { if (ok) g.arsenal.add('sok'); this.open(); }));
     $('#shopLogin').addEventListener('click', () => g.cloud && g.cloud.signIn().catch(() => {}));
   }
-  open() { $('#gunInfo').textContent = 'Mermilerin: Pompalı Tüfek ×' + (this.g.arsenal.n.pompali || 0) + ' · Şok Zinciri ×' + (this.g.arsenal.n.sok || 0); $('#shopMsg').textContent = ''; $('#shop').classList.remove('hide'); this.render(); }
+  open() { this.g.ads.prepare('shock-chain', ok => Ads.button($('#gunAd'), ok, '▶ Reklam izle · +1 Şok Zinciri')); $('#gunInfo').textContent = 'Mermilerin: Pompalı Tüfek ×' + (this.g.arsenal.n.pompali || 0) + ' · Şok Zinciri ×' + (this.g.arsenal.n.sok || 0); $('#shopMsg').textContent = ''; $('#shop').classList.remove('hide'); this.render(); }
   render() {
     const G = this.g.gear, hero = this.g.heroName, list = $('#shopList'); list.textContent = '';
     const d = G.d || { pts: 0, bk: 0, min: 0, own: {}, wear: '' };
@@ -2392,7 +2403,7 @@ class Game {
     this.zpick = Store.get('zombiMode') === '1'; this.duel = Duel.read();
     this.renderPick(); this.renderDuel();
     this.cv = $('#c'); this.ctx = this.cv.getContext('2d'); this.scene = new Scene(this.ctx);
-    this.snd = new Sound(); this.fx = new FX(); this.ads = (NATIVE ? new AdMobAds() : new Ads()); this.board = new Board();
+    this.snd = new Sound(); this.fx = new FX(); this.ads = (NATIVE ? new AdMobAds() : new Ads(this.snd)); this.board = new Board();
     $('#name').value = Store.get('zombiName') || ''; this.renderBoard(); this.renderAccount();
     const hook = () => { this.cloud = window.ZCloud; FriendsUI.pending(); this.gear.bind(this.cloud); this.cloud.on(k => { this.gear.bind(this.cloud); this.syncProgress(); this.panel.invite(); this.buddies.bind(); this.coop.pending(); this.renderAccount(); this.renderInbox(); this.panel.render(); if (k !== 'social') this.refreshBoard(); }); };
     this.panel = new FriendsUI(this); this.coop = new Coop(this); this.buddies = new Buddies(this); this.race = new Race(this); this.gear = new Gear(); this.shop = new Shop(this); this.rules = new Rules(this); this.arsenal = new Arsenal(); this.dog = new Dog(); this.night = new Night();
@@ -2597,8 +2608,9 @@ class Game {
     this.addScore(10 * n, h.px, h.py - 24);
   }
   respawn() { this.hp = 100; this.dog.reset(); this.hero.reset(); if (this.coop.on) this.safe = 2; else this.zombies.forEach(z => z.reset()); this.fright = 0; this.powers.clear(); this.ready(); }
-  offer() {
+  offer() { // "Reklam izle" yalnız Google gösterilecek reklam olduğunu söyleyince açılır (Ad Placement kuralı)
     this.state = 'offer';
+    this.ads.prepare('extra-life', ok => Ads.button($('#watch'), ok, 'Reklam izle, +1 can'));
     $('#offer').classList.remove('hide');
   }
   watchAd() { // izlenen her reklam 1 can verir, oyun kaldığı yerden sürer
@@ -2905,7 +2917,7 @@ class Game {
     $('#pad').addEventListener('pointerdown', e => { const d = e.target.dataset.d; if (d) { e.preventDefault(); this.padHeld = true; this.steer(d.split(',').map(Number)); } });
     addEventListener('pointerup', () => { if (this.padHeld) { this.padHeld = false; this.hero.release(); } }); // basılı tutarken yürür
     addEventListener('pointercancel', () => { if (this.padHeld) { this.padHeld = false; this.hero.release(); } });
-    $('#sound').addEventListener('click', () => { this.snd.unlock(); this.snd.toggle(); this.syncSound(); });
+    $('#sound').addEventListener('click', () => { this.snd.unlock(); this.snd.toggle(); this.syncSound(); this.ads.sound(this.snd.on); });
     addEventListener('keydown', e => {
       if (e.target.tagName === 'INPUT' && e.key !== 'Enter') return; // ad yazarken oyun tuşlarını yok say
       if (e.target.id === 'lbCode') { this.coop.join(e.target.value); return; }
