@@ -2115,17 +2115,36 @@ class Night {
 // Sadık köpek Boncuk: Market'ten sahiplenilir (cüzdanda 'kopek'; değer = kalan direnç), oyuncunun izinden yürür, yaklaşan zombiye havlar,
 // 20 sn'de bir oyuncunun önüne atlayıp ısırığı üstüne alır. Köpek zırhı ('kopekzirh') varsa zırh yıpranır; yoksa enfekte olur, iki ısırıkta taraf değiştirir
 const PETS = [
-  { id: 'kopek', mat: 'Köpek', name: 'Boncuk', price: 400, boss: 1, min: 30, dur: 2, info: 'Seni izler, zombiye havlar, ısırığı üstüne alır' },
-  { id: 'kopekzirh', mat: 'Köpek', name: 'Köpek Zırhı', price: 700, boss: 2, min: 60, need: 'kopek', dur: 300, wear: 60, info: 'Boncuk ısırılınca enfekte olmaz, zırh yıpranır' },
+  { id: 'kopek', mat: 'Köpek', name: 'Boncuk', price: 400, fix: 60, boss: 1, min: 30, dur: 10, info: 'Tehlikeyi sezer, zombiye önden koşup kafesine kovalar, bossu sersemletir, ısırığı üstüne alır' },
+  { id: 'kopekzirh', mat: 'Köpek', name: 'Köpek Zırhı', price: 700, boss: 2, min: 60, need: 'kopek', fix: 100, dur: 1500, wear: 60, info: 'Boncuk ısırılınca enfekte olmaz, zırh yıpranır' },
 ];
 class Dog {
   constructor() { this.img = new Image(); this.img.src = 'img/yurume/boncuk.webp'; this.reset(); }
-  reset() { this.trail = []; this.px = this.py = 0; this.ph = 0; this.bark = 0; this.guard = 0; this.love = 6; this.lastX = 1; this.ill = 0; }
+  reset() { this.trail = []; this.px = this.py = 0; this.ph = 0; this.bark = 0; this.guard = 0; this.love = 6; this.lastX = 1; this.ill = 0; this.cool = 3; this.prey = null; }
+  hunt(dt, g) { // sahibine yaklaşan zombiyi önceden sezer, koşup kafesine kovalar; bossu ısırıp sersemletir
+    const h = g.hero, own = this.own(g);
+    if (!this.prey && this.cool <= 0) {
+      let best = null, bd = own ? 6 : 4.5;
+      g.zombies.forEach(z => { const d = Math.hypot(z.x - h.x, z.y - h.y); if (!z.scared && z.wait <= 0 && !(z.boss && z.dogT > 0) && d < bd) { bd = d; best = z; } });
+      if (best) { this.prey = best; this.trail = []; g.snd.beast('kopek', 0.9); g.fx.text(this.px, this.py - 30, 'Hav! Saldır!'); }
+    }
+    const z = this.prey; if (!z) return false;
+    if (g.zombies.indexOf(z) < 0 || z.scared || z.wait > 0) { this.prey = null; return false; }
+    const dx = z.px - this.px, dy = z.py - this.py, d = Math.hypot(dx, dy), v = T * (own ? 11 : 9) * dt;
+    this.moving = true; this.ph += dt * 14; if (dx) this.lastX = Math.sign(dx);
+    if (d > T * 0.5) { this.px += dx / d * Math.min(v, d); this.py += dy / d * Math.min(v, d); return true; }
+    g.fx.burst(z.px, z.py, '#ffcf7a', 22, 130); g.snd.beast('kopek', 1); g.shake = Math.max(g.shake, 0.2);
+    if (z.boss) { z.wait = 1.5; z.dogT = 10; g.fx.text(z.px, z.py - 40, own ? 'Boncuk bossu ısırdı! Sersemledi' : 'Karabaş bossu ısırdı! Sersemledi'); }
+    else { z.reset(); z.wait = 2.5; g.addScore(50, z.px, z.py); g.points(2); g.fx.text(this.px, this.py - 34, own ? 'Boncuk zombiyi kovaladı!' : 'Karabaş zombiyi kovaladı!'); }
+    this.prey = null; this.cool = own ? 5 : 8; return true;
+  }
   own(g) { const d = g.gear.d; return !!(d && d.own.kopek > 0); }
   on(g) { return (this.own(g) || !!g.place.night) && !g.zmode && !g.coop.on; } // gece katlarında köpeği olmayana Karabaş eşlik eder
   name(g) { return this.own(g) ? 'Boncuk' : 'Karabaş'; }
   update(dt, g) {
-    const h = g.hero; this.bark -= dt; this.guard -= dt; this.ill = this.own(g) ? 2 - g.gear.d.own.kopek : 0;
+    const h = g.hero; this.bark -= dt; this.guard -= dt; this.ill = this.own(g) && g.gear.d.own.kopek === 1; this.cool -= dt; // ill: son ısırığa kaldı (enfeksiyon)
+    if (g.boss && g.boss.dogT > 0) g.boss.dogT -= dt;
+    if (this.hunt(dt, g)) return; // tehlikeye önden koştu
     this.trail.push([h.px, h.py]); if (this.trail.length > 14) this.trail.shift(); // ~14 kare geriden izler
     const [x, y] = this.trail[0], mv = Math.hypot(x - this.px, y - this.py);
     if (!this.px) { this.px = x; this.py = y; }
@@ -2137,11 +2156,11 @@ class Dog {
   }
   protect(g, z) { // ısırığı köpek üstlenirse true
     if (!this.on(g) || z.boss || this.guard > 0) return false;
-    const d = g.gear.d; this.guard = 20; g.safe = 1.5; z.reset(); z.wait = 2;
+    const d = g.gear.d; this.guard = 12; this.prey = null; g.safe = 1.5; z.reset(); z.wait = 2;
     g.snd.beast('kopek', 1); g.fx.burst(this.px, this.py, '#ffcf7a', 18, 110);
     if (!this.own(g)) { g.fx.text(this.px, this.py - 34, 'Karabaş seni korudu!'); return true; } // gece köpeğinin kendi tasması var, enfekte olmaz
     if (d.own.kopekzirh > 0) { d.own.kopekzirh = Math.max(0, d.own.kopekzirh - PETS[1].wear); g.fx.text(this.px, this.py - 34, 'Boncuk seni korudu! Zırhı dayandı'); return true; }
-    if (--d.own.kopek > 0) { g.fx.text(this.px, this.py - 34, 'Boncuk ısırıldı! Enfeksiyon başladı: Köpek Zırhı al ya da tedavi et'); g.gear.flush(); return true; }
+    if (--d.own.kopek > 0) { g.fx.text(this.px, this.py - 34, d.own.kopek === 1 ? 'Boncuk ısırıldı! Enfeksiyon başladı: Köpek Zırhı al ya da tedavi et' : 'Boncuk seni korudu!'); g.gear.flush(); return true; } // 10 ısırığa dayanır
     const t = new Zombie([Math.round(this.px / T - 0.5), Math.round(this.py / T - 0.5)], g.zombies.length, g.level); // taraf değiştirdi
     t.beast = 'kopek'; t.wait = 1.5; g.zombies.push(t); g.gear.flush();
     g.fx.text(this.px, this.py - 34, 'Boncuk enfekte oldu ve taraf değiştirdi… Market\'te tedavi edebilirsin'); return true;
@@ -2233,7 +2252,7 @@ class Gear { // market cüzdanı: Google hesabına bağlı, sunucuda (Firestore 
     }).catch(e => { console.warn('market', e); this.busy = false; return false; });
   }
   buy(id) { const g = this.of(id); return g && this.ready(g) && this.d.own[id] === undefined && this.d.pts >= g.price ? this.spend('buy', id, g.price, g.dur) : Promise.resolve(false); }
-  repair(id) { const g = this.of(id), c = Math.ceil(g.price / 2); return this.d && this.d.own[id] === 0 && this.d.pts >= c ? this.spend('fix', id, c, g.dur) : Promise.resolve(false); }
+  repair(id) { const g = this.of(id), c = g.fix || Math.ceil(g.price / 2); return this.d && this.d.own[id] === 0 && this.d.pts >= c ? this.spend('fix', id, c, g.dur) : Promise.resolve(false); }
   wearIt(id) { this.d.wear = this.d.wear === id ? '' : id; this.flush(); }
   bite(boss) { // ısırık: giyilen setin seviyesine göre giden can yüzdesi; set her ısırıkta yıpranır
     const g = this.worn;
@@ -2262,7 +2281,7 @@ class Rules { // oyunun bütün kuralları tek ekranda; değerler oyunun kendi t
     $('#rulesBox').innerHTML =
       sec('Amaç', ['Şehirde ' + PLACES.length + ' mekân var (' + PLACES.map(p => p.name).join(', ') + '). Her mekân ' + FLOORS + ' kat.', 'Bir katı bitirmek için labirentteki bütün beyinleri topla. Her mekânın bir görevi ve hikâyesi var.', 'Yön: ok tuşları / WASD; telefonda ekranı kaydır. Menü: ☰ ya da Esc.'])
       + sec('Can ve zombiler', ['3 canla başlarsın; zombi değerse 1 can gider.', 'Can kaybettiğin bir katı bitirirsen 1 can geri gelir.', 'Canın bitince bir reklam izleyip +2 canla kaldığın yerden devam edebilirsin.', 'Zombi sayısı her 5 katta bir artar (en fazla 8).'])
-      + sec('Silah', ['Büyük parlayan silahı alınca zombiler bir süre korkar; o sürede onları vurabilirsin.', 'Aynı silahla art arda vurdukça skor ikiye katlanır: 200, 400, 800…', 'Vurulan zombi kafesine döner ve 2,5 sn sonra yeniden çıkar.', 'Köpek Boncuk: Market\'ten sahiplenince seni izler, yaklaşan zombiye havlar ve 20 sn\'de bir ısırığı senin yerine üstlenir (bosslar hariç). Köpek Zırhı yoksa enfekte olur; ikinci ısırıkta taraf değiştirir. Market\'te tedavi edebilirsin.', 'Özel silahlar: oyunda her 5 dk Pompalı Tüfek (en yakın 2 zombi), her 10 dk ya da Market\'te reklam izleyince Şok Zinciri (en yakın 3 zombi) mermisi kazanırsın. Ateş: 🔫 tuşu ya da F. Bosslara işlemez.'])
+      + sec('Silah', ['Büyük parlayan silahı alınca zombiler bir süre korkar; o sürede onları vurabilirsin.', 'Aynı silahla art arda vurdukça skor ikiye katlanır: 200, 400, 800…', 'Vurulan zombi kafesine döner ve 2,5 sn sonra yeniden çıkar.', 'Köpek Boncuk: Market\'ten sahiplenince tehlikeyi önceden sezer; sana yaklaşan zombiye koşup onu kafesine kovalar, bossu ısırıp sersemletir ve 12 sn\'de bir ısırığı senin yerine üstlenir. 10 ısırığa dayanır; Köpek Zırhı yoksa sonunda taraf değiştirir. Market\'te 60 puana tedavi edebilirsin.', 'Özel silahlar: oyunda her 5 dk Pompalı Tüfek (en yakın 2 zombi), her 10 dk ya da Market\'te reklam izleyince Şok Zinciri (en yakın 3 zombi) mermisi kazanırsın. Ateş: 🔫 tuşu ya da F. Bosslara işlemez.'])
       + sec('Güçlendirmeler (haritada kısa süre durur)', Object.keys(POWERS).map(k => '<b>' + POWERS[k].label + '</b>' + (POWERS[k].time ? ': ' + POWERS[k].time + ' sn' : ': yakındaki beyinleri anında çeker')))
       + sec('Karakterler', Object.keys(PERKS).map(k => '<b>' + k.charAt(0).toUpperCase() + k.slice(1) + '</b>: ' + PERKS[k].text))
       + sec('Zombi modu', ['Roller ters döner: sen zombisin. Amacın farklı: labirentte kaçışan sivilleri yakalayıp ısırmak. Hepsini enfekte edince kat biter (sivil başına 300 skor).', 'Avcılar seni kovalar; taze kalp alınca onlar korkar ve sen onları kovalarsın. Beyinler yalnızca ek skor verir.', 'Sivil sayısı kat ve tur ilerledikçe artar (en fazla 8).'])
@@ -2308,9 +2327,9 @@ class Shop { // market ekranı: 10 seviyeli zırh setleri
         btn.onclick = () => { btn.disabled = true; G.buy(g.id).then(ok => this.done(ok, g.name + (pet ? ' artık seninle!' : ' alındı ve giyildi.'))); };
       } else {
         el('span', 'bar').appendChild(document.createElement('i')).style.width = Math.round(own / g.dur * 100) + '%';
-        if (own === 0 && g.id === 'kopek') { btn.textContent = 'Tedavi et · ' + Math.ceil(g.price / 2) + ' puan'; btn.disabled = d.pts < Math.ceil(g.price / 2); btn.onclick = () => { btn.disabled = true; G.repair(g.id).then(ok => this.done(ok, 'Boncuk iyileşti ve sana koştu!')); }; }
+        if (own === 0 && g.id === 'kopek') { btn.textContent = 'Tedavi et · ' + (g.fix || Math.ceil(g.price / 2)) + ' puan'; btn.disabled = d.pts < (g.fix || Math.ceil(g.price / 2)); btn.onclick = () => { btn.disabled = true; G.repair(g.id).then(ok => this.done(ok, 'Boncuk iyileşti ve sana koştu!')); }; }
         else if (pet && own > 0) { btn.textContent = g.id === 'kopek' ? 'Yanında ♥' : 'Takılı'; btn.disabled = true; }
-        else if (own === 0) { btn.textContent = 'Tamir et · ' + Math.ceil(g.price / 2) + ' puan'; btn.disabled = d.pts < Math.ceil(g.price / 2); btn.onclick = () => { btn.disabled = true; G.repair(g.id).then(ok => this.done(ok, g.name + ' tamir edildi.')); }; }
+        else if (own === 0) { btn.textContent = 'Tamir et · ' + (g.fix || Math.ceil(g.price / 2)) + ' puan'; btn.disabled = d.pts < (g.fix || Math.ceil(g.price / 2)); btn.onclick = () => { btn.disabled = true; G.repair(g.id).then(ok => this.done(ok, g.name + ' tamir edildi.')); }; }
         else { btn.textContent = d.wear === g.id ? 'Çıkar' : 'Giy'; btn.onclick = () => this.done((G.wearIt(g.id), true), ''); }
       }
       if (G.admin && G.d && !(own > 0)) { btn.textContent = 'Al · yönetici'; btn.disabled = false; btn.onclick = () => { btn.disabled = true; G.grant(g.id).then(ok => this.done(ok, g.name + ' alındı ve giyildi.')); }; }

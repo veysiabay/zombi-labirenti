@@ -72,8 +72,8 @@ service cloud.firestore {
     // op 'sync': puan ve süre yalnızca geçen zamana göre sınırlı artar, dayanıklılık yalnızca azalır, gün en erken 12 saatte bir artar.
     // op 'buy' / 'fix': fiyat, şart ve dayanıklılık sunucu tarafında denetlenir. Altın ve elmas kilitli: NEEDOWN'daki önceki set de gerekir.
     function PRICE() { return { 'ahsap': 100, 'demir': 300, 'bakir': 550, 'celik': 1000, 'kevlar': 1500, 'titan': 2000, 'obsidyen': 2600, 'plazma': 3200, 'altin': 5000, 'elmas': 8000, 'kopek': 400, 'kopekzirh': 700 }; }
-    function FIX() { return { 'ahsap': 50, 'demir': 150, 'bakir': 275, 'celik': 500, 'kevlar': 750, 'titan': 1000, 'obsidyen': 1300, 'plazma': 1600, 'altin': 2500, 'elmas': 4000, 'kopek': 200, 'kopekzirh': 350 }; }
-    function DUR() { return { 'ahsap': 100, 'demir': 200, 'bakir': 280, 'celik': 450, 'kevlar': 550, 'titan': 650, 'obsidyen': 750, 'plazma': 850, 'altin': 1200, 'elmas': 2000, 'kopek': 2, 'kopekzirh': 300 }; }
+    function FIX() { return { 'ahsap': 50, 'demir': 150, 'bakir': 275, 'celik': 500, 'kevlar': 750, 'titan': 1000, 'obsidyen': 1300, 'plazma': 1600, 'altin': 2500, 'elmas': 4000, 'kopek': 60, 'kopekzirh': 100 }; }
+    function DUR() { return { 'ahsap': 100, 'demir': 200, 'bakir': 280, 'celik': 450, 'kevlar': 550, 'titan': 650, 'obsidyen': 750, 'plazma': 850, 'altin': 1200, 'elmas': 2000, 'kopek': 10, 'kopekzirh': 1500 }; }
     function NEEDBOSS() { return { 'ahsap': 1, 'demir': 2, 'bakir': 4, 'celik': 7, 'kevlar': 8, 'titan': 9, 'obsidyen': 9, 'plazma': 9, 'altin': 9, 'elmas': 9, 'kopek': 1, 'kopekzirh': 2 }; }
     function NEEDOWN() { return { 'altin': 'plazma', 'elmas': 'altin', 'kopekzirh': 'kopek' }; }
     function bk(d) { return 'bk' in d ? d.bk : 0; }
