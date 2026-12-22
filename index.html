@@ -231,7 +231,7 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
           <button id="moveBtn" class="btn ghost sm moveBtn"></button>
           <input id="name" maxlength="12" placeholder="Oyuncu adın" aria-label="Oyuncu adı" autocomplete="off">
           <div id="acct" class="acct"></div>
-          <div class="mfoot"><span>Rekor: <b id="menuBest">0</b></span><span class="hint">Ok tuşları / WASD · Mobilde kaydır · <a href="https://veysiabay.github.io/gizlilik.html" target="_blank" rel="noopener" style="color:inherit">Gizlilik</a></span></div>
+          <div class="mfoot"><span>Rekor: <b id="menuBest">0</b></span><span class="hint">Ok tuşları / WASD · Mobilde kaydır · <a href="https://veysiabay.github.io/gizlilik.html" target="_blank" rel="noopener" style="color:inherit">Gizlilik</a> · İkonlar: <a href="https://game-icons.net" target="_blank" rel="noopener" style="color:inherit">game-icons.net</a> (CC BY 3.0)</span></div>
         </section>
       </div>
     </div>
@@ -564,7 +564,7 @@ class Scene {
 // Konuşanlar: hero/maya/marcus/radio; zombi modunda me = sen, h0/h1 = seni kovalayan avcılar
 const SAGA = {
   human: {
-    goal: 'ANA GÖREV: Panzehir için 12 mekândan örnek topla ve radyodaki sesin sahibini Sıfır İstasyonu\'nda bul.',
+    goal: 'ANA GÖREV: Panzehir için 15 mekândan örnek topla ve radyodaki sesin sahibini Sıfır İstasyonu\'nda bul.',
     again: [['maya', 'Panzehir işe yarıyor ama sürü yeni bir dalgayla geri geliyor.'], ['marcus', 'Aynı rota, daha kalabalık. Bu sefer haritayı ezbere biliyoruz.'], ['hero', 'Hadi. Şehri baştan tarıyoruz.']],
     places: [
       { in: [['radio', 'Burası Sıfır İstasyonu. Karantina hattı kapandı. Hayatta kalan varsa beni dinlesin…'], ['hero', 'Şehir mühürlenmiş! Maya, o gece taşıdığım paketin içinde ne vardı?'], ['maya', 'Bir örnek, Kaan. Salgının ilk örneği. Panzehiri ancak onunla tamamlayabilirim.'], ['marcus', 'O hâlde plan basit: Her bölgeden enfekte örnek topluyoruz, Maya panzehiri bitiriyor.'], ['radio', 'Yedi bölge, yedi örnek. Son durak Sıfır İstasyonu. Vaktiniz daralıyor.'], ['maya', 'Beyinleri topla. İçlerindeki doku, panzehirin bir parçası.']],
@@ -614,7 +614,19 @@ const SAGA = {
       { in: [['hero', 'Zifiri karanlık. Fenerden başka ışık yok.'], ['marcus', 'Karanlıkta gözler parlıyor… sayamıyorum bile.'], ['maya', 'Fenerini baktığın yöne tut. Kırmızı gözleri görünce yol değiştir.'], ['radio', 'Mezarlık… ilk kurbanlar burada. Sürünün kalbi atıyor.'], ['hero', 'Bir köpek havlıyor… Karabaş! Dedemin köpeği. Hâlâ burada bekliyor.']],
         f2: [['hero', 'Mezar taşlarındaki tarihler… hepsi salgından bir hafta önce.'], ['maya', 'Salgın sanıldığından önce başlamış ve burada gizlenmiş.'], ['marcus', 'Karabaş bize yol gösteriyor. Peşinden gidin.']],
         f3: [['hero', 'Bekçi kulübesinin feneri yanıyor. Dedem her gece o feneri yakardı.'], ['marcus', 'Kulübenin önünde biri var. Elinde kürek.'], ['hero', 'Hasan Dede… mezarlığın bekçisi. Beni büyüten adam.'], ['hero', 'Bana "Ölüler zarar vermez evlat, yaşayanlardan kork" derdi.'], ['boss', 'Evlat… fenerini… söndürme… sabah… olacak…'], ['hero', 'Sabah olacak dede. Söz veriyorum.'], ['maya', 'Kök örnek onun kulübesinde. Panzehirin son parçası.']],
-        out: [['hero', 'Dedemin feneri hâlâ yanıyor. Onu yanıma alıyorum.'], ['marcus', 'Ufuk ağarıyor. Bakın, güneş doğuyor.'], ['maya', 'Kök örnekle panzehir tamamlandı! Antene bağlıyorum… yayın başladı.'], ['hero', 'Karabaş yanıma geldi. Artık benimle.'], ['radio', 'Panzehir bütün şehirde. Ama sürü dalgalar hâlinde geliyor. Yeni Dalga başladı.']] },
+        out: [['hero', 'Dedemin feneri hâlâ yanıyor. Onu yanıma alıyorum.'], ['marcus', 'Ufuk ağarıyor. Bakın, güneş doğuyor.'], ['maya', 'Kök örnekle panzehir tamamlandı! Antene bağlıyorum… yayın başladı.'], ['hero', 'Karabaş yanıma geldi. Artık benimle.'], ['radio', 'Panzehir bütün şehirde. Ama kuzeyden yeni bir sürü yürüyor. Aşı lazım: AVM\'nin eczane deposuna gidin.']] },
+      { in: [['radio', 'Burası Sıfır İstasyonu. Panzehir yayıldı ama kuzeyden yeni bir sürü geliyor; bu sefer daha hızlılar.'], ['ece', 'AVM\'nin eczane deposunda soğuk zincirdeki aşılar var. Girişi ben bilirim.'], ['hero', 'Alarm sistemleri hâlâ çalışıyor mu?'], ['bora', 'Elektrik bende. Alarm çalınca sürü sese koşar; bunu lehimize kullanırız.']],
+        f2: [['ece', 'Yürüyen merdivenler durmuş. Üst kata yangın merdiveninden çıkılır.'], ['marcus', 'Hoparlör yine çaldı! Sürü sese gidiyor, biz öbür yoldan.']],
+        f3: [['ece', 'Güvenlik odasının ışığı yanıyor.'], ['marcus', 'İçeride biri kamera ekranlarını izliyor.'], ['ece', 'Kemal Abi… AVM\'nin güvenlik şefi. Kaybolan çocukları hep o bulurdu.'], ['boss', 'Kapılar… kilitli… kimse… çıkamaz…'], ['ece', 'Kilidi açacağız Kemal Abi. Herkes evine gidecek.']],
+        out: [['ece', 'Kartını aldım. Eczane deposu açıldı.'], ['defne', 'Aşılar bozulmuş! Soğuk zincir kopmuş.'], ['defne', 'Buz fabrikasında yeni bir parti saklanıyor. Oraya gitmeliyiz.'], ['radio', 'Buz fabrikası limanın arkasında. Dikkat: içerisi eksi yirmi derece.']] },
+      { in: [['hero', 'Nefesim buz kesti.'], ['defne', 'Soğuk zombileri de ağırlaştırıyor. Arada bir soğuk dalga gelir, hepsini dondurur.'], ['marcus', 'O zaman dalgayı bekle, sonra koş.'], ['radio', 'Numune dolabı en alttaki soğuk odada.']],
+        f2: [['defne', 'Bu raflardaki şişelerin etiketlerini ben yazdım. Burada çalışıyordum.'], ['maya', 'Panzehirin ilk denemeleri burada mı saklandı?'], ['defne', 'Evet. Hepsi buzun içinde, bizi bekliyor.']],
+        f3: [['marcus', 'Soğuk odanın önünde biri var; önlüğü kırağı tutmuş.'], ['defne', 'Usta Rıza… fabrikanın en eski çalışanı. Bana buz kalıbı dökmeyi o öğretti.'], ['boss', 'Kapıyı… kapatın… soğuk… kaçmasın…'], ['defne', 'Kaçmayacak usta. Ama bu dolabı almak zorundayız.'], ['hero', 'Nefesine dikkat edin, yaklaşınca dondurur!']],
+        out: [['defne', 'Numuneler sağlam! Yeni aşı formülü tamam.'], ['maya', 'Ama bütün bölgeye ulaştırmamız lazım. Tek şehir yetmez.'], ['bora', 'Televizyon kulesi! Verici bütün bölgeye ulaşır. Elektriğini ben bağlarım.'], ['radio', 'Kuleye fırtına geliyor. Gece, yağmur, şimşek. Yine de gidin.']] },
+      { in: [['hero', 'Yağmur fenerin ışığını yutuyor.'], ['bora', 'Şimşek çakınca her yeri bir an görürüz. O anı kaçırmayın.'], ['marcus', 'Şimşek düştüğü yerdeki zombileri de sersemletiyor.'], ['radio', 'Yayın odası en üstte. Verici hazır, yalnızca güç lazım.']],
+        f2: [['bora', 'Bu kabloları ben çekmiştim. Kuleyi ilk yaktığımız gece bütün şehir izlemişti.'], ['ece', 'Ekranlarda hâlâ son haber yanıp sönüyor: "Evinizden çıkmayın."']],
+        f3: [['hero', 'Stüdyonun ışıkları yandı. Kamera kayıtta.'], ['bora', 'Masada oturan… Selin Hanım. Her akşam haberleri o sunardı.'], ['boss', 'İyi akşamlar… sayın seyirciler… yayın… kesilmeyecek…'], ['maya', 'Hayranlarını çağırıyor! Ekranlar parazit yapıyor.'], ['bora', 'Yayını biz devralacağız Selin Hanım. Son haberi iyi haber yapacağız.']],
+        out: [['bora', 'Verici tam güçte. Kanal açık!'], ['maya', 'Formül bütün bölgeye yayınlanıyor. Her hastane, her sığınak duyacak.'], ['hero', 'Bu sefer bitti mi?'], ['radio', 'Panzehir bölgenin her yerinde. Ama sürü dalgalar hâlinde gelmeye devam ediyor. Yeni Dalga başladı.'], ['marcus', 'O zaman baştan. Bu sefer altı kişiyiz.']] },
     ],
   },
   zombie: {
@@ -668,7 +680,19 @@ const SAGA = {
       { in: [['me', 'Gece… artık her şeyi görebiliyorum.'], ['radio', 'Sürünün kalbi burada atıyor.'], ['h1', 'Karanlıkta bir şey kıpırdıyor!']],
         f2: [['me', 'Mezar taşları… isimler… bazılarını tanıyorum.']],
         f3: [['boss', 'Kök benim nöbetimde. Geçemezsin.'], ['me', 'Kök benim de kökümdü. Bırak gideyim.'], ['radio', 'Son parça. Al ve antene koş.']],
-        out: [['me', 'Güneş doğuyor… ve yakmıyor.'], ['h0', 'Panzehir yayıldı!'], ['radio', 'Yeni Dalga başladı. Bu sefer avlanan değil, rehbersin.']] },
+        out: [['me', 'Güneş doğuyor… ve yakmıyor.'], ['h0', 'Panzehir yayıldı!'], ['radio', 'Kuzeyden yeni sürüler geliyor. AVM\'ye git, aşı orada.']] },
+      { in: [['me', 'Vitrinlerde kendi yansımam… tanıyamıyorum.'], ['radio', 'Alarm çalınca avcılar sese koşar. Sen ters yöne git.'], ['h0', 'AVM\'de bir zombi var, alarmı kurun!']],
+        f2: [['me', 'Eskiden burada sinemaya gelirdik…']],
+        f3: [['boss', 'Kapılar kilitli. Bu sefer kaçamazsın.'], ['me', 'Kilitleri ben de bilirim.'], ['radio', 'Eczane deposu. Aşıyı al.']],
+        out: [['me', 'Aşı kutusu soğuk… bir şey hatırlatıyor.'], ['radio', 'Buz fabrikasına git. Orada daha fazlası var.']] },
+      { in: [['me', 'Soğuk… kalbim yavaşladı ama onlar da yavaş.'], ['radio', 'Soğuk dalga gelince avcılar donar. Fırsatı kaçırma.'], ['h1', 'Burası buz gibi, zombi nerede?']],
+        f2: [['me', 'Buzun içinde yüzler… hepsi bekliyor.']],
+        f3: [['boss', 'Burada her şey donar. Sen de.'], ['me', 'Ben zaten soğuğum.'], ['radio', 'Dolabı aç.']],
+        out: [['me', 'Numuneler sağlam.'], ['radio', 'Son durak televizyon kulesi. Fırtına var.']] },
+      { in: [['me', 'Şimşek… her çakışta beni görüyorlar.'], ['radio', 'Yağmur kokunu siler. Karanlıkta ilerle.'], ['h0', 'Kulede bir şey kıpırdıyor!']],
+        f2: [['me', 'Ekranlarda eski haberler… evimin sokağı.']],
+        f3: [['boss', 'Bu yayın bizim. Çekil!'], ['me', 'Bu sefer haberi ben vereceğim.'], ['radio', 'Vericiyi aç.']],
+        out: [['me', 'Yayın başladı… sesim bütün bölgede.'], ['radio', 'Yeni Dalga başladı. Bu sefer avlanan değil, rehbersin.']] },
     ],
   },
 };
@@ -995,6 +1019,7 @@ const ART = {
   maya: 'img/maya.webp',
   marcus: 'img/marcus.webp',
   brute: 'img/brute.webp',
+  places3: 'img/places3.webp', avmU: 'img/esya/avm-u.webp', avmK: 'img/esya/avm-k.webp', buzU: 'img/esya/buz-u.webp', buzK: 'img/esya/buz-k.webp', kuleU: 'img/esya/kule-u.webp', kuleK: 'img/esya/kule-k.webp', // 3. bölüm
   places2: 'img/places2.webp', usU: 'img/esya/us-u.webp', usK: 'img/esya/us-k.webp', santralU: 'img/esya/santral-u.webp', santralK: 'img/esya/santral-k.webp', mezarlikU: 'img/esya/mezarlik-u.webp', mezarlikK: 'img/esya/mezarlik-k.webp', // 2. bölüm
   garU: 'img/esya/gar-u.webp', garK: 'img/esya/gar-k.webp', metroU: 'img/esya/metro-u.webp', metroK: 'img/esya/metro-k.webp', kanalU: 'img/esya/kanal-u.webp', kanalK: 'img/esya/kanal-k.webp', havalimaniU: 'img/esya/havalimani-u.webp', havalimaniK: 'img/esya/havalimani-k.webp', hayvanatU: 'img/esya/hayvanat-u.webp', hayvanatK: 'img/esya/hayvanat-k.webp', limanU: 'img/esya/liman-u.webp', limanK: 'img/esya/liman-k.webp', sifirK: 'img/esya/sifir-k.webp', // Gemini: mekân eşyaları (U: 2 kare uzun, K: 1 kare)
   defne: 'img/kahraman/defne.webp', bora: 'img/kahraman/bora.webp', ece: 'img/kahraman/ece.webp', // yeni kahramanlar
@@ -1036,6 +1061,9 @@ class Sound {
   power() { this.tone(160, 60, 0.12, 'square', 0.07); this.tone(900, 300, 0.25, 'sawtooth', 0.04, 0.05); }
   shot() { this.tone(1200, 80, 0.15, 'sawtooth', 0.07); this.tone(300, 60, 0.2, 'square', 0.05, 0.03); }
   die() { this.tone(220, 50, 1.1, 'sawtooth', 0.07); }
+  siren() { for (let i = 0; i < 4; i++) { this.tone(700, 1100, 0.3, 'square', 0.035, i * 0.6); this.tone(1100, 700, 0.3, 'square', 0.035, i * 0.6 + 0.3); } } // AVM alarmı
+  frost() { this.tone(2400, 900, 0.5, 'sine', 0.04); this.tone(1800, 600, 0.6, 'triangle', 0.03, 0.08); } // buz çıtırtısı
+  thunder() { this.tone(90, 30, 1.4, 'sawtooth', 0.09); this.tone(160, 40, 0.5, 'square', 0.06); } // gök gürültüsü
   level() { [0, 0.1, 0.2, 0.3].forEach((d, i) => this.tone(400 + i * 130, 420 + i * 130, 0.14, 'triangle', 0.06, d)); }
   voice(f, dur, vol, formant, rough) { // gırtlaktan ses: iki testere dalgası + titreme + soluk gürültüsü, ağız boşluğu filtresinden
     if (!this.on || !this.ctx || vol <= 0) return;
@@ -1107,7 +1135,7 @@ class Walk { // Gemini ile çizilmiş yürüme döngüleri: img/yurume/{ad}.webp
   }
 }
 Walk.N = 6; Walk.img = {};
-['hero', 'maya', 'marcus', 'defne', 'bora', 'ece', 'brute', 'chaser', 'kopek', 'fare', 'karga', 'farekral', 'goril', 'polis', 'bashekim', 'kondukter', 'makinist', 'pilot', 'kaptan', 'sifir', 'albay', 'muhendis', 'bekci', 'komutan'].forEach(n => { const i = new Image(); i.src = 'img/yurume/' + n + '.webp'; Walk.img[n] = i; });
+['hero', 'maya', 'marcus', 'defne', 'bora', 'ece', 'brute', 'chaser', 'kopek', 'fare', 'karga', 'farekral', 'goril', 'polis', 'bashekim', 'kondukter', 'makinist', 'pilot', 'kaptan', 'sifir', 'albay', 'muhendis', 'bekci', 'komutan', 'guvenlik'].forEach(n => { const i = new Image(); i.src = 'img/yurume/' + n + '.webp'; Walk.img[n] = i; });
 
 class Art {
   constructor(done) {
@@ -1226,6 +1254,10 @@ const PLACES = [
   { name: 'Askerî Üs', atlas: 'places2', col: 0, at: [93, 14], prop: 'container', items: 'us', task: 'Karıştırıcı anteni sustur', edge: '#9bd45a', bg: ['#18210f', '#0a0f06', '#030402'], fog: '190,230,150', dim: 0.4, wdim: 0.4 },
   { name: 'Enerji Santrali', atlas: 'places2', col: 1, at: [63, 88], prop: 'tank', items: 'santral', task: 'Türbinleri tam güce al', edge: '#ffe14d', bg: ['#262210', '#100e06', '#040402'], fog: '255,235,150', dim: 0.68, wdim: 0.42 },
   { name: 'Mezarlık', atlas: 'places2', col: 2, at: [9, 18], prop: 'items', items: 'mezarlik', night: true, task: 'Bekçi kulübesindeki kök örneği al', edge: '#8fa8ff', bg: ['#0c1020', '#05070f', '#010205'], fog: '150,170,255', dim: 0.5, wdim: 0.45 },
+  // 3. bölüm (img/places3.webp). fx: mekâna özgü olay (Hazard): AVM alarmı sürüyü çeker, buz dalgası dondurur, fırtına şimşeği karanlığı yırtar
+  { name: 'Alışveriş Merkezi', atlas: 'places3', col: 0, at: [24, 88], prop: 'items', items: 'avm', fx: 'alarm', task: 'Eczane deposundaki aşı kutusunu al', edge: '#ff5fa2', bg: ['#2a1420', '#12080e', '#050204'], fog: '255,160,200', dim: 0.5, wdim: 0.42 },
+  { name: 'Buz Fabrikası', atlas: 'places3', col: 1, at: [80, 53], prop: 'items', items: 'buz', fx: 'frost', task: 'Soğuk odadaki numune dolabını aç', edge: '#9fe8ff', bg: ['#10222c', '#071017', '#020507'], fog: '190,240,255', dim: 0.55, wdim: 0.45 },
+  { name: 'Televizyon Kulesi', atlas: 'places3', col: 2, at: [34, 14], prop: 'items', items: 'kule', fx: 'storm', night: true, task: 'Yayın odasından panzehiri bütün bölgeye duyur', edge: '#ffb13b', bg: ['#1c1628', '#0b0812', '#030205'], fog: '220,190,255', dim: 0.5, wdim: 0.45 },
 ];
 PLACES.forEach((p, i) => { p.i = i; });
 const FLOORS = 3, DEPTH = 0.3; // mekân başına kat; duvar yüksekliği (kare oranı)
@@ -1526,7 +1558,7 @@ class Zombie extends Mover {
     if (this.scared) return this.base * 0.55 * slow;
     const lv = g.level === 1 ? 0.7 : 1 + 0.02 * Math.floor((g.level - 1) / 2); // 1. bölüm kolay; her 2 bölümde +%2
     const b = this.beast && BEAST[this.beast], gait = b ? b.v * (this.rest > 0 ? 0 : 1) : g.zmode ? 0.88 : 0.5 + 1.2 * Math.max(0, Math.sin(this.ph)); // avcı insan düzgün yürür, zombi adımda atılır; hayvan kendi hızında
-    return this.base * lv * slow * gait * (g.cawT > 0 ? 1.25 : 1); // karga gakladı: sürü hızlanır
+    return this.base * lv * slow * gait * (g.cawT > 0 ? 1.25 : 1) * (g.hazard ? g.hazard.slow : 1); // karga gakladı: sürü hızlanır; buz fabrikasında ağırlaşır
   }
   update(dt, g) {
     if (g.coop.on && !g.coop.host) { // yöneticinin gönderdiği yerde: aradaki adımı kendim yürürüm
@@ -1553,6 +1585,7 @@ class Zombie extends Mover {
   goal(g) { // hepsi insanı kovalar; ikisi önünü / arkasını keserek sıkıştırır
     const m = g.maze, p = g.prey(this);
     if (this.inPen(m) || !p) return [m.door[0], m.door[1] - 1];
+    const lure = g.hazard && g.hazard.lure(this); if (lure) return lure; // AVM alarmı: sürü sese koşar
     const pc = m.wrap(p.c);
     const near = m.dist(pc, p.r)[this.r * m.w + this.c] < 5;
     const ok = (c, r) => m.open(m.wrap(c), r) ? [m.wrap(c), r] : null;
@@ -1619,11 +1652,70 @@ class Zombie extends Mover {
 }
 
 // Mekân sonu boss'ları (Gemini ile çizildi, img/boss): her mekânın son katında; zombi modunda avcı komutanı
-const BOSSES = [{ id: 'polis', name: 'Karantina Polisi' }, { id: 'bashekim', name: 'Başhekim' }, { id: 'kondukter', name: 'Kondüktör' }, { id: 'makinist', name: 'Makinist' }, { id: 'farekral', name: 'Fare Kral' }, { id: 'pilot', name: 'Pilot' }, { id: 'goril', name: 'Zombi Goril' }, { id: 'kaptan', name: 'Kaptan' }, { id: 'sifir', name: 'Hasta Sıfır' }, { id: 'albay', name: 'Albay Kara' }, { id: 'muhendis', name: 'Profesör Aydın' }, { id: 'bekci', name: 'Mezar Bekçisi' }];
+const BOSSES = [{ id: 'polis', name: 'Karantina Polisi' }, { id: 'bashekim', name: 'Başhekim' }, { id: 'kondukter', name: 'Kondüktör' }, { id: 'makinist', name: 'Makinist' }, { id: 'farekral', name: 'Fare Kral' }, { id: 'pilot', name: 'Pilot' }, { id: 'goril', name: 'Zombi Goril' }, { id: 'kaptan', name: 'Kaptan' }, { id: 'sifir', name: 'Hasta Sıfır' }, { id: 'albay', name: 'Albay Kara' }, { id: 'muhendis', name: 'Profesör Aydın' }, { id: 'bekci', name: 'Mezar Bekçisi' }, { id: 'guvenlik', name: 'Güvenlik Şefi' }, { id: 'buzcu', name: 'Buz Ustası' }, { id: 'spiker', name: 'Spiker' }];
 const HUNTER_BOSS = { id: 'komutan', name: 'Avcı Komutanı' };
 // Hayvan zombiler (Gemini, img/boss): k = boy (kare oranı), v = hız çarpanı
 const BEAST = { fare: { k: 0.5, v: 1.35 }, kopek: { k: 0.8, v: 1.7 }, karga: { k: 0.62, v: 0.6 }, farekral: { k: 1.05, v: 1.1 }, goril: { k: 1.45, v: 1 } }, BEASTS = ['fare', 'kopek', 'karga'];
 const PACKS = { 0: ['kopek'], 4: 'fare', 5: ['karga'], 6: '*', 7: ['fare'] }; // mekân → hayvanlar (dizi: ilk zombiler, metin: hepsi, *: karışık)
+const HAZ_ICON = { // game-icons.net (CC BY 3.0, Lorc): 512x512 yol verisi
+  alarm: 'M254.125 26.188c-17.377-.003-31.66 14.28-31.656 31.656 0 7.617 2.733 14.64 7.28 20.125-10.79 3.876-19.043 10.963-26.906 22.06-13.057 18.43-23.687 49.03-35.406 92.782-10.257 38.29-24.345 57.012-34.657 70.563-10.31 13.55-16.252 20.325-16.25 42.688.002 3.5 1.975 7.314 8.44 12.03 6.463 4.717 16.877 9.383 29.905 13.188 26.055 7.612 62.442 11.962 100.25 11.97 19.384.004 38.368-1.15 55.78-3.28v.124c12.13-1.043 33.332-3.898 51.345-10.28 5.795-2.055 11.28-4.422 16.125-7.533 2.612-1.376 4.947-2.747 6.875-4.155 6.458-4.714 8.438-8.523 8.438-12.03-.004-22.363-5.935-29.135-16.25-42.69-10.316-13.553-24.42-32.27-34.688-70.56-11.732-43.757-22.343-74.35-35.406-92.782-8.225-11.607-16.895-18.836-28.438-22.594 4.31-5.41 6.908-12.24 6.906-19.626-.002-17.377-14.31-31.654-31.687-31.657zm0 18.687c7.278 0 13 5.694 13 12.97 0 7.272-5.722 12.97-13 12.968-7.278-.002-12.968-5.696-12.97-12.97 0-7.273 5.693-12.97 12.97-12.968zm9.22 43.22c34.616 10.188 49.56 64.686 58.124 101.56 14.99 64.56 45.652 82.98 53.03 111.25-.327.633-1.002 1.286-2.094 2.408-2.665 2.74-8.816 6.216-16.406 8.906-7.366 2.61-16 4.614-24.188 6.124-1.73-38.024-33.765-53.55-33.25-107.47.603-63.043-17.19-103.352-39.5-121.78a30.993 30.993 0 0 0 4.282-1zm-206.876 91.28C23.546 223.947 11.19 289.253 28.874 355.25c18.208 67.957 63.562 118.994 116.313 140.03-38.592-30.418-72.26-83.223-89.75-148.5-16.674-62.228-14.924-122.366 1.03-167.405zm399.436 0c15.955 45.04 17.705 105.177 1.03 167.406-17.49 65.277-51.157 118.082-89.748 148.5 52.75-21.036 98.135-72.073 116.343-140.03 17.686-65.997 5.298-131.303-27.624-175.875zM105.687 210.28c-29.71 34.43-42.433 83.74-29.343 132.595 13.478 50.306 50.845 87.082 95.5 101.156-32.19-21.55-59.46-60.02-72.406-108.342-12.344-46.066-8.896-91.175 6.25-125.407zm301.032 0c15.144 34.233 18.56 79.342 6.217 125.407-12.947 48.322-40.185 86.793-72.375 108.344 44.655-14.073 81.99-50.85 95.47-101.155 13.09-48.856.396-98.166-29.313-132.594zM146.53 348.25c1.218 12.736 11.944 22.686 25 22.688a25.117 25.117 0 0 0 21.94-12.844c-15.986-2.11-30.823-5.08-43.814-8.875-1.06-.31-2.09-.65-3.125-.97z',
+  frost: 'M308.375 15.094 242.937 36.53l-14.156 67.376 38.814 34.78a115.719 115.719 0 0 0-37.063 2.783l12.157 37.093a77.207 77.207 0 0 0-17.75 5.843l-12.156-37.094a116.793 116.793 0 0 0-31.56 19.657L191.937 116l-51.25-45.938L75.25 91.47l-14.156 67.374 51.25 45.937 49.594-16.218c-6.804 9.87-12.145 20.955-15.688 32.97l38.25 8.062c-.99 2.92-1.85 5.905-2.5 9a78.37 78.37 0 0 0-1.375 9.28l-38.25-8.06a115.598 115.598 0 0 0 1.28 37.467L104.5 242.157l-65.438 21.438-14.156 67.344 51.25 45.968 65.438-21.406 10.844-51.656a117.025 117.025 0 0 0 20.968 30.75L199.47 305.5a77.389 77.389 0 0 0 13.874 12.5l-26.03 29.063a115.488 115.488 0 0 0 32.374 17.343l-49.657 16.25-14.155 67.375 51.25 45.97 65.438-21.438 14.156-67.343-38.845-34.845a115.617 115.617 0 0 0 37-2.78L272.75 330.56a77.291 77.291 0 0 0 17.78-5.812l12.126 37.03a116.65 116.65 0 0 0 31.656-19.75l-10.75 51.064 51.282 45.937 65.406-21.405 14.156-67.375-51.25-45.938-49.72 16.282a115.504 115.504 0 0 0 15.783-33.063l-38.126-8.03c.99-2.92 1.85-5.938 2.5-9.03.65-3.1 1.074-6.175 1.344-9.25l38.125 8.03a115.73 115.73 0 0 0-1.313-37.5l39.28 35.188L476.44 245.5l14.187-67.344-51.28-45.97-65.408 21.408-10.875 51.687a116.805 116.805 0 0 0-21.03-30.81l-26 29.03a77.458 77.458 0 0 0-13.938-12.5l26.03-29.03a115.621 115.621 0 0 0-32.312-17.282l49.657-16.25 14.155-67.375-51.25-45.97zm-64 189.375 49.906 13.374 13.376 49.906-36.53 36.53-49.907-13.374L207.843 241l36.53-36.53z',
+  storm: 'M386.97 17.688c-.678 24.347-8.144 49.282-22.19 71.843-37.465 60.192-112.748 86.84-181.874 69.907 5.208-2.31 10.233-4.83 15.03-7.593 39.057-22.5 57.284-55.454 54.314-91.688-7.388 21.814-24.62 41.314-50.22 56.063-48.047 27.68-118.01 31.687-187.468 16.936v37.375c41.04 8.176 82.086 9.6 118.563 3.47.365.25.726.503 1.094.75l.093-.03 3.28 2.124c32.687 21.385 79.955 25.336 123.75 16.28 43.797-9.054 83.514-31.274 101.126-57.343l4-5.905 6.75 2.28c39.1 13.354 75.938 17.096 119.06 14.94.718-.056 1.442-.098 2.158-.157v-39.125c-36.865 3.595-75.212.762-111.407-9.032 9.5-26.66 10.5-54.67 3.94-81.093zM323.75 191.28c-17.796 9.052-37.843 15.86-58.625 20.157-31.336 6.48-64.594 7.087-94.688-.53L251.28 305l-93.06 20.375L457.874 495.97 348.53 319.936l58.064-14.968-82.844-113.69z',
+};
+class Hazard { // 3. bölüm mekân olayları. Zaman kat başından sayılır ve aynı tohumdan seçilir: birlikte oynarken herkes aynı anı görür (zombileri yönetici sürer)
+  constructor(kind) { this.kind = kind || null; this.t = 0; this.n = 0; this.left = 0; this.flash = 0; this.glitch = 0; this.at = null; this.slow = kind === 'frost' ? 0.82 : 1; this.drops = []; }
+  get every() { return { alarm: 16, frost: 18, storm: 11 }[this.kind]; }
+  update(dt, g) {
+    if (this.left > 0) this.left -= dt; if (this.flash > 0) this.flash -= dt; if (this.glitch > 0) this.glitch -= dt;
+    if (!this.kind) return;
+    this.t += dt; const k = Math.floor(this.t / this.every);
+    if (k > this.n) { this.n = k; this.fire(g, rng(g.seed + g.level * 977 + k * 31)); }
+  }
+  cell(g, R) { const m = g.maze; for (let i = 0; i < 60; i++) { const c = 1 + Math.floor(R() * (m.w - 2)), r = 1 + Math.floor(R() * (m.h - 2)); if (m.open(c, r) && !(r > m.door[1] && r <= m.door[1] + 1 && Math.abs(c - m.door[0]) <= 1)) return [c, r]; } return [g.hero.c, g.hero.r]; } // zombi kafesi hariç
+  fire(g, R) {
+    const at = this.at = this.cell(g, R), x = (at[0] + 0.5) * T, y = (at[1] + 0.5) * T;
+    if (this.kind === 'alarm') { this.left = 5; g.snd.siren(); g.fx.text(x, y - 16, 'ALARM! Sürü sese koşuyor'); }
+    else if (this.kind === 'frost') { this.left = 1.6; g.snd.frost(); g.zombies.forEach(z => { if (!z.boss) z.wait = Math.max(z.wait, 1.6); }); g.fx.burst(g.hero.px, g.hero.py, '#bff4ff', 40, 260); g.fx.text(g.hero.px, g.hero.py - 30, 'Soğuk dalga! Zombiler dondu'); }
+    else { this.flash = 0.35; g.shake = Math.max(g.shake, 0.4); g.snd.thunder(); g.fx.burst(x, y, '#fff6c0', 36, 220); g.zombies.forEach(z => { if (Math.hypot(z.x - at[0], z.y - at[1]) < 3) z.wait = Math.max(z.wait, 2); }); }
+  }
+  lock(g) { this.at = [g.hero.c, g.hero.r]; this.left = 3; g.snd.siren(); g.fx.text(g.hero.px, g.hero.py - 34, 'Kilitleme! Bütün sürü sana geliyor'); } // Güvenlik Şefi
+  breath(g, b) { g.snd.frost(); g.fx.burst(b.px, b.py, '#bff4ff', 30, 200); if (Math.hypot(g.hero.x - b.x, g.hero.y - b.y) < 6) g.stun(1); } // Buz Ustası: yakındaysan donarsın
+  lure(z) { return this.left > 0 && this.at && this.kind === 'alarm' && !z.boss && !z.scared ? this.at : null; }
+  draw(ctx, g, time) { // dünya katmanı: alarm halkası, şimşek düştüğü yer
+    if (!this.at || !(this.left > 0 || this.flash > 0)) return;
+    const x = (this.at[0] + 0.5) * T, y = (this.at[1] + 0.5) * T, p = (time * 2) % 1;
+    ctx.save();
+    if (this.kind === 'alarm') {
+      for (let i = 0; i < 3; i++) { const f = (p + i / 3) % 1; ctx.strokeStyle = 'rgba(255,60,90,' + (1 - f) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, T * (0.4 + f * 2.2), 0, 7); ctx.stroke(); }
+      ctx.fillStyle = Math.floor(time * 6) % 2 ? '#ff3b5c' : '#ffd23f'; ctx.beginPath(); ctx.arc(x, y, T * 0.42, 0, 7); ctx.fill();
+      Hazard.icon(ctx, 'alarm', x, y, T * 0.6, '#1a0508', Math.sin(time * 30) * 0.25);
+    } else if (this.kind === 'storm' && this.flash > 0) {
+      ctx.strokeStyle = 'rgba(255,250,210,' + this.flash * 2.5 + ')'; ctx.lineWidth = 2.5; ctx.beginPath(); let px = x, py = y - T * 8; ctx.moveTo(px, py);
+      for (let i = 0; i < 7; i++) { px = x + (Math.sin(i * 7.3 + this.n) * T * 0.8); py += T * 8 / 7; ctx.lineTo(px, py); } ctx.stroke();
+    }
+    ctx.restore();
+  }
+  static icon(ctx, k, x, y, s, col, rot) { const p = Hazard.P || (Hazard.P = {}); p[k] = p[k] || new Path2D(HAZ_ICON[k]); ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0); ctx.scale(s / 512, s / 512); ctx.translate(-256, -256); ctx.fillStyle = col; ctx.fill(p[k]); ctx.restore(); }
+  badge(ctx, W, H) { // üst ortada simge + dolan halka; olay anında easeOutBack ile zıplar (easings.net)
+    if (!this.kind || typeof Path2D === 'undefined') return;
+    const f = (this.t % this.every) / this.every, s = Math.min(W, H) * 0.05, x = W / 2, y = H * 0.2 + s, j = Math.min(1, (this.t % this.every) / 0.5);
+    const c1 = 1.70158, back = 1 + (c1 + 1) * Math.pow(j - 1, 3) + c1 * Math.pow(j - 1, 2), k = this.t < this.every ? 1 : back, col = { alarm: '#ff5f8a', frost: '#9fe8ff', storm: '#ffd23f' }[this.kind];
+    ctx.save(); ctx.globalAlpha = 0.55 + 0.45 * Math.pow(f, 4); ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.arc(x, y, s * k, 0, 7); ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = s * 0.14; ctx.beginPath(); ctx.arc(x, y, s * 0.92 * k, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); ctx.stroke();
+    Hazard.icon(ctx, this.kind, x, y, s * 1.15 * k, col, f > 0.85 ? Math.sin(f * 90) * 0.2 : 0); ctx.restore();
+  }
+  screen(ctx, W, H, time) { // ekran katmanı: buz çerçevesi, yağmur, şimşek parlaması, yayın paraziti
+    if (this.kind === 'frost') { const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.7); g.addColorStop(0, 'rgba(180,235,255,0)'); g.addColorStop(1, 'rgba(180,235,255,' + (this.left > 0 ? 0.5 : 0.28) + ')'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+    if (this.kind === 'storm') {
+      ctx.strokeStyle = 'rgba(170,190,255,.35)'; ctx.lineWidth = Math.max(1, W / 900); ctx.beginPath();
+      for (let i = 0; i < 90; i++) { const x = ((i * 137.5 + time * 260) % (W + 200)) - 100, y = ((i * 71.3 + time * 900) % (H + 60)) - 30; ctx.moveTo(x, y); ctx.lineTo(x - W * 0.008, y + H * 0.035); } ctx.stroke();
+      if (this.flash > 0) { ctx.fillStyle = 'rgba(255,255,240,' + this.flash * 1.6 + ')'; ctx.fillRect(0, 0, W, H); }
+    }
+    this.badge(ctx, W, H);
+    if (this.glitch > 0) { for (let i = 0; i < 14; i++) { ctx.fillStyle = 'rgba(' + (i % 3 ? 255 : 80) + ',255,255,' + 0.12 * this.glitch + ')'; ctx.fillRect(0, Math.random() * H, W, Math.random() * H * 0.04); } }
+  }
+}
+
 class Boss extends Zombie { // iri zombi: zorluğa göre canı ve hızı artar; yalnızca silahla (zombi modunda kalple) vurulur
   constructor(g) {
     super(g.maze.spawns[0], 0, g.level);
@@ -1633,9 +1725,9 @@ class Boss extends Zombie { // iri zombi: zorluğa göre canı ve hızı artar; 
     this.beast = BEAST[this.kind.id] ? this.kind.id : null; this.rage = 0;
   }
   update(dt, g) { // Başhekim: 25 saniyede bir kafesten hasta çağırır (toplam zombi CAP'i geçmez), çağrılanlar tek atışta yok olur
-    const id = this.kind.id, host = !(g.coop.on && !g.coop.host) && !g.powers.active('bolt'), call = { bashekim: 25, farekral: 12, goril: 10 }[id];
+    const id = this.kind.id, host = !(g.coop.on && !g.coop.host) && !g.powers.active('bolt'), call = { bashekim: 25, farekral: 12, goril: 10, guvenlik: 14, buzcu: 12, spiker: 15 }[id];
     if (this.rage > 0) this.rage -= dt;
-    else if (call && host && (this.callT += dt) >= call) { this.callT = 0; if (id === 'goril') this.pound(g); else this.spawn(g, id === 'farekral' ? 2 : 1); }
+    else if (call && host && (this.callT += dt) >= call) { this.callT = 0; if (id === 'goril') this.pound(g); else if (id === 'guvenlik') g.hazard.lock(g); else if (id === 'buzcu') g.hazard.breath(g, this); else this.spawn(g, id === 'farekral' ? 2 : 1); }
     super.update(dt, g);
   }
   static get CAP() { return 4; } // boss katında en fazla normal zombi
@@ -1643,7 +1735,7 @@ class Boss extends Zombie { // iri zombi: zorluğa göre canı ve hızı artar; 
   spawn(g, n) { // Başhekim hasta, Fare Kral fare çağırır: tek atışta ölürler, toplam CAP'i geçmez
     const rat = this.kind.id === 'farekral';
     for (let i = 0; i < n && g.zombies.length - 1 < Boss.CAP; i++) { const z = new Zombie(rat ? [this.c, this.r] : g.maze.spawns[0], g.zombies.length, g.level); z.weak = true; z.wait = 0.5; if (rat) z.beast = 'fare'; g.zombies.push(z); }
-    g.fx.text(this.px, this.py - 44, rat ? 'Fare Kral sürüsünü çağırdı!' : 'Başhekim hasta çağırdı!'); g.snd.roar(0.8); if (rat) g.snd.beast('fare', 1);
+    g.fx.text(this.px, this.py - 44, rat ? 'Fare Kral sürüsünü çağırdı!' : this.kind.id === 'spiker' ? 'Canlı yayın! Hayranlar geliyor!' : 'Başhekim hasta çağırdı!'); if (this.kind.id === 'spiker') g.hazard.glitch = 1; g.snd.roar(0.8); if (rat) g.snd.beast('fare', 1);
   }
   pound(g) { // Zombi Goril: göğüs yumruklar, yer sarsılır; yakındaki oyuncu sersemler, ardından goril koşar (çoklu oyunda herkeste)
     this.rage = 3; g.snd.roar(1.3); g.shake = Math.max(g.shake, 0.6); g.fx.text(this.px, this.py - 50, 'GÜM! GÜM!');
@@ -2483,7 +2575,7 @@ class Game {
     if (this.place.night) count = Math.min(bossFloor ? Boss.CAP + 2 : 9, count + 3); // gece: çok daha kalabalık
     if (bossFloor && !this.zmode && (this.place.i === 1 || this.place.i === 4)) count = Math.min(count, 2); // çağıran bosslar (Başhekim, Fare Kral) az zombiyle başlar // Başhekim gerisini kendisi çağırır
     this.zombies = !this.zmode && this.place.i === 1 && this.floorNo === 2 ? [new Clicker(this)] : Array.from({ length: count }, (_, i) => new Zombie(this.maze.spawns[i % this.maze.spawns.length], i, this.level));
-    this.fright = 0; this.combo = 0; this.safe = 0; this.powers = new Powers();
+    this.fright = 0; this.combo = 0; this.safe = 0; this.powers = new Powers(); this.hazard = new Hazard(this.place.fx);
     const pk = !this.zmode && PACKS[this.place.i]; this.cawT = this.stunT = 0;
     if (pk) this.zombies.forEach((z, i) => { if (!z.clicker) z.beast = pk === '*' ? BEASTS[i % 3] : typeof pk === 'string' ? pk : pk[i] || null; }); // hayvan zombiler (tekli ve çoklu)
     this.boss = bossFloor ? new Boss(this) : null; if (this.boss) this.zombies.push(this.boss);
@@ -2576,6 +2668,7 @@ class Game {
     if (!this.zmode && !this.coop.on) this.arsenal.update(dt, this);
     if (this.dog.on(this)) this.dog.update(dt, this);
     if (this.flare > 0) this.flare -= dt;
+    this.hazard.update(dt, this);
     this.zombies.forEach(z => z.update(dt, this)); this.voices(dt);
     if (this.civs) this.civs = this.civs.filter(v => { // zombi modu: sivili ısır
       v.update(dt, this);
@@ -2695,9 +2788,11 @@ class Game {
     this.depth(ctx, cast, time, this.state === 'clear' ? 0.55 + 0.45 * Math.abs(Math.cos(time * 9)) : 1);
     if (this.coop.on) [this.hero].concat(this.coop.cast).forEach(e => this.tag(ctx, e, e === this.hero ? this.player : e.v.n));
     this.fx.draw(ctx); this.light(ctx);
-    if (this.place.night) this.night.draw(ctx, this, time);
+    if (this.hazard) this.hazard.draw(ctx, this, time);
+    if (this.place.night && !(this.hazard && this.hazard.flash > 0)) this.night.draw(ctx, this, time); // şimşek çakınca karanlık bir an kalkar
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (this.zmode) this.vision(ctx, this.cv.width, this.cv.height, time); else ctx.drawImage(this.scene.vig, 0, 0);
+    if (this.hazard) this.hazard.screen(ctx, this.cv.width, this.cv.height, time);
     ctx.setTransform(this.hud[0], 0, 0, this.hud[1], this.hud[2], this.hud[3]);
     if (this.boss && this.state !== 'menu') { // boss can çubuğu
       const b = this.boss, w = Math.min(W * 0.45, 300), x0 = (W - w) / 2;
