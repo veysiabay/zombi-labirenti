@@ -29,7 +29,7 @@ body{background:#050c09 radial-gradient(120% 80% at 50% 0%,#1b4a30 0%,#0b1d14 45
 #lives{display:flex;gap:4px;height:20px}
 #lives svg{width:22px;height:20px}
 #hp{position:relative;width:110px;height:14px;border-radius:8px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.5);overflow:hidden}
-#hp i{position:absolute;inset:0 auto 0 0;transition:width .3s,background .3s}#hp b{position:relative;display:block;text-align:center;font-size:10px;line-height:13px;color:#fff;text-shadow:0 0 3px #000}
+#hp i{position:absolute;top:0;right:auto;bottom:0;left:0;transition:width .3s,background .3s}#hp b{position:relative;display:block;text-align:center;font-size:10px;line-height:13px;color:#fff;text-shadow:0 0 3px #000}
 #effects{position:absolute;z-index:5;pointer-events:none;top:58px;right:10px;right:max(10px,env(safe-area-inset-right));display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .eff{font-size:13px;padding:3px 10px;border-radius:99px;border:1px solid;background:rgba(0,0,0,.45)}
 #podium{position:absolute;z-index:5;pointer-events:none;top:58px;left:10px;left:max(10px,env(safe-area-inset-left));display:flex;flex-direction:column;align-items:flex-start;gap:4px;opacity:.45}
@@ -62,7 +62,7 @@ body{background:#050c09 radial-gradient(120% 80% at 50% 0%,#1b4a30 0%,#0b1d14 45
 @keyframes lnIn{from{opacity:0;transform:translateY(8px)}}
 #storySkip{padding:6px 14px;font-size:13px}
 #cmap{z-index:12;gap:8px;padding:10px}
-.mapbox{position:relative;width:min(94vw,calc(64vh * 16 / 9));aspect-ratio:16/9;border-radius:16px;overflow:hidden;border:1px solid rgba(124,255,107,.35);box-shadow:0 0 40px rgba(124,255,107,.15);flex:none}
+.mapbox{position:relative;width:min(94vw,calc(64vh * 16 / 9));height:min(calc(94vw * 9 / 16),64vh);border-radius:16px;overflow:hidden;border:1px solid rgba(124,255,107,.35);box-shadow:0 0 40px rgba(124,255,107,.15);flex:none}
 #mapImg,#mapPath{position:absolute;left:0;top:0;width:100%;height:100%}
 #mapImg{object-fit:cover;filter:brightness(.85)}
 #mapPath polyline{fill:none;stroke:#ffcf3f;stroke-width:.35;stroke-dasharray:1.2 .9;opacity:.85}
@@ -137,50 +137,60 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
 #rotate{display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:50;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:#050c09;font-size:20px}
 #rotate svg{width:84px;height:84px;fill:none;stroke:#ffcf3f;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;animation:tilt 2s ease-in-out infinite}
 @keyframes tilt{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
-@media (pointer:coarse) and (orientation:portrait){#rotate{display:flex}body.shopping #rotate{display:none}body.shopping #shop{position:fixed}} /* market dik ekranda da açık */
+@media (pointer:coarse) and (orientation:portrait){#rotate{display:flex}body.shopping #rotate,body:has(#menu:not(.hide)) #rotate{display:none}body.shopping #shop{position:fixed}} /* market dik ekranda da açık */
 .mode{display:flex;gap:6px;justify-content:center}
 .mode button.on{border-color:#7cff6b;background:rgba(124,255,107,.2);color:#b9ffad}
 .duel{max-width:440px;padding:10px 14px;border-radius:14px;border:1px solid rgba(255,207,63,.5);background:rgba(255,207,63,.1);font-size:15px;display:flex;flex-direction:column;gap:6px;align-items:center}
 #duelRes{font-weight:700;color:#ffcf3f;opacity:1!important}
 /* Giriş ekranı: solda seçili kahraman vitrini, sağda cam panel */
 #menu{padding:0;overflow:auto;justify-content:flex-start;background:radial-gradient(80% 90% at 22% 70%,rgba(255,191,40,.18),transparent 60%),radial-gradient(70% 70% at 88% 12%,rgba(124,255,107,.16),transparent 60%),linear-gradient(160deg,rgba(6,16,11,.93),rgba(2,5,4,.97))}
-#menu::before{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.022) 0 1px,transparent 1px 3px)}
-.mwrap{position:relative;display:grid;grid-template-columns:minmax(240px,1fr) minmax(320px,440px);gap:40px;align-items:center;width:min(1100px,94vw);margin:auto;padding:18px 0}
-.mhero{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0}
-.spot{position:relative;height:min(52vh,420px);width:min(52vh,420px);display:flex;align-items:flex-end;justify-content:center}
-.spot::before{content:'';position:absolute;inset:8% 6% 14%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,207,63,.28),transparent);animation:pulse 3.2s ease-in-out infinite}
+#menu::before{content:'';position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.022) 0 1px,transparent 1px 3px)}
+/* Bütün ölçüler em: tek yazı boyu ekranın enine ve boyuna göre değişir, menü telefondan geniş ekrana kadar orantılı kalır */
+.mwrap{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,27em);gap:2.4em;align-items:center;font-size:clamp(12px,min(1.3vw,2.05vh),30px);width:min(68em,94vw);margin:auto;padding:max(1em,env(safe-area-inset-top)) 0 max(1em,env(safe-area-inset-bottom))}
+.mhero{display:flex;flex-direction:column;align-items:center;gap:.6em;min-width:0}
+.spot{position:relative;height:25em;width:25em;max-width:100%;display:flex;align-items:flex-end;justify-content:center}
+.spot::before{content:'';position:absolute;top:8%;right:6%;bottom:14%;left:6%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,207,63,.28),transparent);animation:pulse 3.2s ease-in-out infinite}
 .spot::after{content:'';position:absolute;bottom:2%;left:18%;right:18%;height:12%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.65),transparent)}
-#heroBig{position:relative;z-index:1;max-height:100%;max-width:100%;filter:drop-shadow(0 10px 22px rgba(0,0,0,.6));animation:idle 3.2s ease-in-out infinite}
+#heroBig{position:relative;z-index:1;max-height:100%;max-width:100%;min-height:78%;object-fit:contain;filter:drop-shadow(0 10px 22px rgba(0,0,0,.6));animation:idle 3.2s ease-in-out infinite}
 #heroBig.lo{max-height:78%} /* küçük çözünürlüklü eski karakterler */
 @keyframes idle{50%{transform:translateY(-6px)}}
 @keyframes pulse{50%{opacity:.55;transform:scale(.94)}}
-.hinfo{display:flex;flex-direction:column;gap:2px}.hinfo b{font-size:28px;color:#ffcf3f;letter-spacing:.02em}.hinfo span{font-size:14px;opacity:.8}
-#menu .pick{gap:8px;flex-wrap:wrap;max-width:100%;padding:2px}
+.hinfo{display:flex;flex-direction:column;gap:2px}.hinfo b{font-size:1.75em;color:#ffcf3f;letter-spacing:.02em}.hinfo span{font-size:.9em;opacity:.8}
+#menu .pick{gap:.5em;flex-wrap:wrap;max-width:100%;padding:2px}
 #menu .pick small{display:none}
-#menu .pick button{width:68px;padding:4px 2px;border-radius:14px;font-size:12px;transition:transform .15s}
+#menu .pick button{width:4.9em;padding:.3em .1em;border-radius:1em;font-size:.86em;transition:transform .15s}
 #menu .pick button:hover{transform:translateY(-2px)}
-#menu .pick img{height:60px;object-fit:contain;max-width:100%}
-.mside{display:flex;flex-direction:column;align-items:stretch;gap:13px;padding:26px;border-radius:22px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.12);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 20px 60px rgba(0,0,0,.45)}
-.kicker{font-size:11px;letter-spacing:.32em;color:#7cff6b;opacity:.85}
-#menu h1{font-size:44px;margin:2px 0;color:#fff;text-shadow:0 0 22px rgba(124,255,107,.55),0 2px 0 #1d4d17}
-#menu .brand p{max-width:none;margin:0;font-size:14px}
-#menu .mode{background:rgba(0,0,0,.35);padding:4px;border-radius:99px;align-self:center}
-#menu .mode button{border:0;min-width:96px}
-#menu #play{width:100%;font-size:22px;padding:13px}
-#menu #resume{margin:-4px 0 0}
-.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.mgrid .ghost{padding:9px 4px;font-size:14px;border-radius:14px;border-width:1px;background:rgba(255,255,255,.04)}
-#moveBtn{width:100%;margin-top:8px;padding:7px 4px;font-size:13px;border-radius:14px;border-width:1px;background:rgba(255,255,255,.04)}
-#menu #name{width:100%;box-sizing:border-box}
-#langSel{background:transparent;color:inherit;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:2px 6px;font:inherit}#langSel option{color:#000}
-.mfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}.mfoot b{color:#ffcf3f}
-@media (max-width:760px),(max-height:520px){
-  .mwrap{grid-template-columns:1fr 1.2fr;gap:12px;padding:8px 0;width:96vw}
-  .spot{height:min(40vh,170px);width:min(40vh,170px)}.hinfo b{font-size:18px}.hinfo span{font-size:12px}
-  #menu h1{font-size:24px}.kicker{display:none}.mside{padding:12px;gap:7px;border-radius:16px}
-  #menu #play{padding:8px;font-size:17px}.mgrid .ghost{padding:6px 2px;font-size:12px}
-  #menu .pick img{height:36px}#menu .pick button{width:46px;font-size:10px;padding:2px}
+#menu .pick img{height:4.3em;object-fit:contain;max-width:100%}
+.mside{display:flex;flex-direction:column;align-items:stretch;gap:.8em;padding:1.6em;min-width:0;border-radius:1.4em;overflow-wrap:break-word;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.12);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.kicker{font-size:.7em;letter-spacing:.3em;color:#7cff6b;opacity:.85}
+html[dir=rtl] .kicker,html:is(:lang(hi),:lang(bn),:lang(th),:lang(ka)) .kicker{letter-spacing:0} /* bitişik yazılarda harf arası açılmaz */
+#menu h1{font-size:2.7em;margin:.05em 0;color:#fff;text-shadow:0 0 22px rgba(124,255,107,.55),0 2px 0 #1d4d17}
+#menu .brand p{max-width:none;margin:0;font-size:.9em}
+#menu .mode{background:rgba(0,0,0,.35);padding:.25em;border-radius:99px;align-self:center}
+#menu .mode button{border:0;min-width:6.5em;font-size:.9em;padding:.5em 1em}
+#menu #play{width:100%;font-size:1.4em;padding:.55em}
+#menu .hint{font-size:.8em!important}
+#menu #resume{margin:-.2em 0 0;max-width:none}
+.mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5em}
+.mgrid .ghost,#moveBtn{padding:.6em .3em;font-size:.88em;border-radius:1em;border-width:1px;background:rgba(255,255,255,.04)}
+#moveBtn{width:100%}
+#menu #name{width:100%;font-size:1em;padding:.5em .8em}
+#menu .acct{font-size:.85em}#menu .acct small{max-width:none}#menu .acct .sm{font-size:1em}
+#langSel{background:transparent;color:inherit;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:.3em .5em;font:inherit;max-width:100%}#langSel option{color:#000}
+.mfoot{display:flex;justify-content:space-between;align-items:center;gap:.5em;font-size:.9em;flex-wrap:wrap}.mfoot b{color:#ffcf3f}#menu .mfoot .hint{max-width:none;flex:1 1 14em}
+@media (max-height:560px) and (min-aspect-ratio:1/1){ /* yatay telefon: panel iki sütun, kaydırmadan sığar */
+  .mwrap{grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);gap:1em;font-size:clamp(11px,min(1.6vw,3.3vh),16px);width:calc(97vw - env(safe-area-inset-left) - env(safe-area-inset-right));padding:.5em 0}
+  .spot{height:11em;width:11em}.hinfo b{font-size:1.4em}
+  #menu .pick{gap:.3em;flex-wrap:nowrap;width:100%}#menu .pick button{flex:1 1 0;min-width:0;max-width:5em;font-size:.76em}#menu .pick img{height:2.8em}
+  .mside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55em .8em;align-items:center;padding:.9em}
+  .mside>*{grid-column:1/-1}.mside>.brand,.mside>.mode,#menu #name,#moveBtn{grid-column:auto}
+  .kicker,#menu .brand p{display:none}#menu h1{font-size:1.9em}#menu #play{font-size:1.3em;padding:.4em}
 }
+@media (max-aspect-ratio:1/1){ /* dik ekran: tek sütun */
+  .mwrap{grid-template-columns:minmax(0,1fr);gap:.9em;font-size:clamp(13px,min(3.7vw,1.75vh),24px);width:min(34em,94vw)}
+  .spot{height:13em;width:13em}
+}
+@media (max-aspect-ratio:1/1){#menu .pick{flex-wrap:nowrap;width:100%}#menu .pick button{flex:1 1 0;min-width:0}}
 /* Telefon/tablet yatay: daha küçük yazı ve düğmeler */
 @media (pointer:coarse) and (orientation:landscape){
   .stat small{font-size:11px}.stat b{font-size:22px}
@@ -192,7 +202,6 @@ button:focus-visible{outline:2px solid #ffcf3f;outline-offset:2px}
   .pick img{height:52px}.pick button{width:76px;padding:4px}
   .btn{font-size:17px;padding:9px 32px}.ghost{font-size:15px;padding:7px 24px}
   #name{padding:6px 10px;width:180px}
-  #menu h1+p{display:none}
   .adbox{height:110px}
 }
 </style>
@@ -757,6 +766,7 @@ class CityMap { // şehir haritası: kahraman bir sonraki mekâna yürür, "Gir"
     hero.src = g.zmode ? g.zombified(g.heroName).toDataURL() : ART[g.heroName];
     hero.className = ''; hero.style.transition = 'none'; hero.style.left = from.at[0] + '%'; hero.style.top = from.at[1] + '%';
     $('#cmap').classList.remove('hide');
+    const box = $('#mapNodes').getBoundingClientRect(); document.querySelectorAll('#mapNodes span').forEach(e => { e.style.cssText = ''; const r = e.getBoundingClientRect(), k = Math.max(0, box.left + 4 - r.left) - Math.max(0, r.right - box.right + 4); if (k) e.style.cssText = 'position:relative;left:' + k + 'px'; }); // uzun çeviriler haritanın kenarında kesilmesin
     setTimeout(() => { hero.style.transition = ''; hero.style.left = pl.at[0] + '%'; hero.style.top = pl.at[1] + '%'; }, 60);
   }
   go() {
@@ -3002,8 +3012,8 @@ class Game {
       if (this.dog.protect(this, z)) return; // Boncuk önüne atladı
       let { dmg, g } = this.gear.bite(z.boss); if (this.powers.active('gece')) dmg = Math.ceil(dmg / 2);
       if ((this.hp -= dmg) > 0) { // zırh canın bir kısmını korudu: kısa koruma
-        this.safe = 1.5; this.shake = 0.25; this.snd.die(); this.vibrate(120); this.fx.burst(this.hero.px, this.hero.py, g.color, 20, 110);
-        this.fx.text(this.hero.px, this.hero.py - 22, '-%' + dmg + (this.gear.d.own[g.id] ? '' : ' · Zırh kırıldı!'));
+        this.safe = 1.5; this.shake = 0.25; this.snd.die(); this.vibrate(120); this.fx.burst(this.hero.px, this.hero.py, g ? g.color : '#ff3b3b', 20, 110); // gece gücü zırhsızken de öldürmez: g boş olabilir
+        this.fx.text(this.hero.px, this.hero.py - 22, '-%' + dmg + (!g || this.gear.d.own[g.id] ? '' : ' · Zırh kırıldı!'));
         return;
       }
       this.hp = 0; this.lives--; this.state = 'dying'; this.timer = 1.4; this.shake = 0.45; this.gear.flush(); // can gidince puanları kaydet
@@ -3382,6 +3392,7 @@ class Game {
     st.addEventListener('touchstart', e => { this.touch = true; sx = e.touches[0].clientX; sy = e.touches[0].clientY; if (e.target === this.cv && this.state === 'pause' && !this.portrait()) this.state = 'play'; }, { passive: true }); // duraklamada dokununca devam (telefonda P tuşu yok; oyun donmuş sanılıyordu)
     st.addEventListener('touchend', e => { if (e.target === this.cv && this.state === 'play' && !this.padHeld) this.hero.release(); }, { passive: true }); // parmak kalkınca dur
     st.addEventListener('touchmove', e => {
+      if (e.target.closest('.ov')) return; // menü, market ve listeler parmakla kaydırılabilsin
       e.preventDefault();
       if (sx === null) return;
       const dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
@@ -3394,13 +3405,13 @@ class Game {
     addEventListener('orientationchange', () => setTimeout(() => this.onResize(), 200));
   }
   loop(t) {
+    requestAnimationFrame(t2 => this.loop(t2)); // önce sıradaki kare: tek bir hata oyunu dondurmasın
     const dt = Math.min(0.05, (t - (this.last === undefined ? t : this.last)) / 1000);
     this.last = t;
     this.pad.poll();
     this.update(dt);
     const busy = ['play', 'ready', 'dying', 'clear'].includes(this.state); // menü, hikâye, harita ve duraklatmada çizim 30 fps: pil tasarrufu
     if (busy || (this.odd = !this.odd)) this.draw(t / 1000);
-    requestAnimationFrame(t2 => this.loop(t2));
   }
 }
 
